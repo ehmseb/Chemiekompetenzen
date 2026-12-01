@@ -51,7 +51,7 @@ Darum: Code auf GitHub, App und Datenbank auf Railway.
    - `LP_PASSWORT` = langes Passwort (mindestens 10 Zeichen)
    - `SESSION_SECRET` = Zufallswert (z. B. `openssl rand -hex 32`)
    - `DATABASE_URL` = `${{Postgres.DATABASE_URL}}`
-4. *Settings → Networking → Generate Domain*. Region am besten *EU West*.
+4. *Settings → Networking → Generate Domain*. Region *EU West (Amsterdam)* für App und Datenbank.
 5. Die Tabellen legt die App beim Start selbst an.
 
 `railway.json` enthält Build, Start und Healthcheck (`/healthz`).

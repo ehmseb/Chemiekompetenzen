@@ -172,6 +172,8 @@ export class PgStore implements Store {
       max: 5,
       ssl: lokal || process.env.PGSSLMODE === "disable" ? undefined : { rejectUnauthorized: false },
     });
+    // Bricht die Datenbank kurz weg (Neustart, Umzug), soll die App nicht abstürzen.
+    this.pool.on("error", (e) => console.error("Postgres-Verbindung verloren:", e.message));
   }
 
   async init() {
