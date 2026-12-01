@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Klassenüberblick Chemie</title>
+<link rel="stylesheet" href="/base.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="no-print">
+    <h1>Klassenüberblick Chemie</h1>
+    <p class="lead">So schätzen sich die SchülerInnen einer Klasse bei den Kompetenzen selbst ein. Du siehst, wo die Klasse noch Übung braucht und wer den Pionierstatus hat.</p>
+  </header>
+
+  <!-- Anmeldung -->
+  <section class="section" id="login" hidden aria-labelledby="login-h">
+    <h2 id="login-h">Anmelden</h2>
+    <form class="panel panel-body" id="login-form">
+      <div class="field">
+        <label for="pw">Passwort für Lehrpersonen</label>
+        <input type="password" id="pw" autocomplete="current-password" required>
+      </div>
+      <p class="err" id="login-err" role="alert"></p>
+      <div><button class="btn-primary" type="submit">Anmelden</button></div>
+    </form>
+  </section>
+
+  <div id="app" hidden style="display:grid;gap:32px">
+    <!-- Namen: bleiben im Browser -->
+    <div class="notice no-print" id="names-notice"></div>
+    <input type="file" id="names-file" accept=".csv,.txt,text/csv,text/plain" multiple hidden>
+
+    <div class="top no-print">
+      <label for="cls">Klasse</label>
+      <select id="cls"></select>
+      <label for="tp">Thema</label>
+      <select id="tp"></select>
+    </div>
+
+    <p class="help no-print" id="empty-hint" hidden>Noch keine Klasse. Erzeuge unten unter «Links verwalten» die Links für deine erste Klasse.</p>
+
+    <div id="overview-area" style="display:grid;gap:32px" class="no-print">
+      <section class="panel kpis" id="kpis" aria-label="Kennzahlen"></section>
+
+      <section class="section" aria-labelledby="todo-h">
+        <div class="section-head">
+          <h2 id="todo-h">Handlungsbedarf</h2>
+          <div class="legend" aria-label="Legende">
+            <span><i class="dot l0"></i>kann ich noch nicht</span>
+            <span><i class="dot l1"></i>gut genug</span>
+            <span><i class="dot l2"></i>besonders gut</span>
+            <span><i class="dot ln"></i>noch nicht eingeschätzt</span>
+          </div>
+        </div>
+        <p class="help">Kompetenzen des Themas, sortiert nach dem Anteil «kann ich noch nicht».</p>
+        <ul class="panel todo" id="todo"></ul>
+      </section>
+
+      <section class="section" aria-labelledby="hm-h">
+        <h2 id="hm-h">Klasse und Kompetenzen</h2>
+        <p class="help">Klicke auf ein Feld, einen Namen oder eine Kompetenz für Details. Pionierstatus heisst: alle Basis-Kompetenzen (B) im aktuellen und im vorherigen Thema mindestens «gut genug».</p>
+        <div class="panel"><div class="hm-wrap"><table class="hm" id="hm"></table></div><div class="detail" id="detail" aria-live="polite"></div></div>
+      </section>
+    </div>
+
+    <section class="section no-print" aria-labelledby="links-h">
+      <h2 id="links-h">Links verwalten</h2>
+      <p class="help">Jede SchülerIn bekommt einen eigenen Link mit Zufallscode. Der Server kennt nur Klasse und Code, keine Namen. Nach dem Erzeugen lädst du eine Liste herunter, trägst dort die Namen ein und lädst sie oben als Namensliste. Sie bleibt auf deinem Computer.</p>
+      <ul class="panel list" id="class-list"></ul>
+      <form class="panel panel-body" id="new-form">
+        <h3>Neue Links erzeugen</h3>
+        <div class="form-row">
+          <div class="field"><label for="new-cls">Klasse</label><input type="text" id="new-cls" list="cls-options" maxlength="30" placeholder="z. B. 2a 2029" required></div>
+          <div class="field"><label for="new-n">Anzahl</label><input type="number" id="new-n" min="1" max="40" value="22" required style="width:90px"></div>
+          <button class="btn-primary" type="submit">Links erzeugen</button>
+        </div>
+        <datalist id="cls-options"></datalist>
+        <p class="help">Gibt es die Klasse schon, kommen die neuen Links dazu (z. B. für eine neue SchülerIn).</p>
+        <p class="err" id="new-err" role="alert"></p>
+      </form>
+    </section>
+
+    <section class="section" id="slips-area" hidden aria-labelledby="slips-h">
+      <div class="section-head no-print">
+        <h2 id="slips-h">Linkzettel</h2>
+        <span class="acts"><button class="btn-primary" id="slips-print">Drucken</button> <button class="btn-ghost" id="slips-close">Schliessen</button></span>
+      </div>
+      <p class="help no-print">Zum Ausschneiden. Die Namen stammen aus deiner Namensliste und werden nur hier im Browser eingesetzt.</p>
+      <div class="slips" id="slips"></div>
+    </section>
+
+    <footer class="foot no-print">
+      <div><span class="lvl">B</span> Basis, zählt für den Pionierstatus · <span class="lvl">G</span> Grundanspruch · <span class="lvl">E</span> Erweiterung für Schnelle · <span class="lvl">S</span> überfachlich</div>
+      <div>Grundkompetenzen kommen in den Wiederholungslektionen jedes Semester wieder dran. Die Lernziele bleiben bei dir und erscheinen nicht auf der Seite der SchülerInnen.</div>
+      <div><button class="btn-ghost" id="logout">Abmelden</button></div>
+    </footer>
+  </div>
+</div>
+
+<dialog id="confirm">
+  <h2 id="confirm-title"></h2>
+  <p id="confirm-text"></p>
+  <div class="acts"><button class="btn" id="confirm-no">Abbrechen</button><button class="btn-danger" id="confirm-yes"></button></div>
+</dialog>
+<div class="toast" id="toast" hidden></div>
+<script src="/kompetenzen.js"></script>
+<script src="/lehrperson.js"></script>
+</body>
+</html>
