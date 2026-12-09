@@ -1,70 +1,48 @@
 # Kompetenzraster Chemie
 
-Prototyp. SchülerInnen schätzen sich bei den Kompetenzen des Chemieunterrichts selbst ein
-(«kann ich noch nicht», «gut genug», «besonders gut»). Die Lehrperson sieht die Klasse im
-Klassenüberblick. Gestaltung nach dem GymiMate-Designsystem.
+SchülerInnen schätzen sich bei den Kompetenzen des Chemieunterrichts selbst ein, über einen
+persönlichen Link ohne Login und ohne Namen. Die Lehrperson sieht ihre Klassen im
+Klassenüberblick und ordnet die Namen nur im eigenen Browser zu.
 
-## Datenschutz in einem Satz
+- Was als Nächstes ansteht: [`NAECHSTE-SCHRITTE.md`](NAECHSTE-SCHRITTE.md)
+- Alle Dokumente (Produkt, Workflow, Vorlagen): [`docs/README.md`](docs/README.md)
+- Arbeitsregeln für Agenten: [`CLAUDE.md`](CLAUDE.md), [`AGENTS.md`](AGENTS.md)
+- Branches, CI und Deployment: [`docs/deployment-workflow.md`](docs/deployment-workflow.md)
 
-Der Server kennt nur **Klasse, Zufallscode und Einschätzungen**, keine Namen. Die Zuordnung
-Code → Name liegt als CSV-Datei bei der Lehrperson und wird nur im Browser gelesen.
+## Projektstruktur
 
-## Wie es funktioniert
-
-- **SchülerInnen** bekommen einen Link `https://…/k/<code>` mit 12 Zeichen Zufallscode
-  (rund 59 Bit, nicht erratbar; falsche Versuche werden gebremst). Kein Login, keine Namen.
-  Jede Änderung wird sofort gespeichert.
-- **Lehrperson** meldet sich unter `/lehrperson` mit dem Passwort aus `LP_PASSWORT` an und kann
-  - Links für eine Klasse erzeugen (es wird sofort eine CSV `klasse;code;link;name` heruntergeladen),
-  - in dieser CSV die Spalte `name` ausfüllen und sie als **Namensliste** laden
-    (bleibt im Browser; auf Wunsch auf diesem Gerät gemerkt),
-  - den Klassenüberblick pro Thema ansehen (Handlungsbedarf, Raster, Pionierstatus),
-  - **Linkzettel** mit QR-Code und Namen drucken,
-  - einzelne Links oder ganze Klassen löschen (z. B. Ende Schuljahr).
-- Die Kompetenzliste steht in `data/kompetenzen.json`. Lernziele erscheinen nicht.
+```
+src/                    Server (Node 22, TypeScript, Express 5), Speicher Datei oder Postgres
+public/                 Oberfläche (HTML, CSS, JavaScript ohne Framework)
+data/kompetenzen.json   Kompetenzliste, einzige Quelle für Themen und Kompetenzen
+test/                   Tests (node:test)
+docs/                   Produkt, Workflow, Konzepte, Testberichte
+```
 
 ## Lokal starten
 
+Voraussetzungen: Node.js 22+. Docker nur für Tests gegen Postgres.
+
 ```bash
-npm install
-LP_PASSWORT=ein-langes-passwort npm run dev
-# http://localhost:3000/lehrperson
+make setup     # Abhängigkeiten installieren
+cp .env.example .env
+make dev       # http://localhost:3000/lehrperson
 ```
 
 Ohne `DATABASE_URL` speichert die App in `data/einschaetzungen.local.json`.
 
 ## Tests
 
+Derselbe Befehl läuft in der CI (`.github/workflows/ci.yml`).
+
 ```bash
-npm test                                             # mit Datei-Speicher
-TEST_DATABASE_URL=postgres://… npm test              # zusätzlich gegen Postgres
+make test      # npm run lint, dann npm test (Build mit Typprüfung, Tests)
 ```
 
-## Auf Railway veröffentlichen
+Zusätzlich gegen Postgres, wie in der CI:
 
-GitHub Pages allein reicht nicht, weil die Einschätzungen gespeichert werden müssen.
-Darum: Code auf GitHub, App und Datenbank auf Railway.
-
-1. Railway: neues Projekt → *Deploy from GitHub repo* → dieses Repo.
-2. Im selben Projekt *+ New → Database → PostgreSQL*.
-3. Beim App-Dienst unter *Variables* setzen:
-   - `LP_PASSWORT` = langes Passwort (mindestens 10 Zeichen)
-   - `SESSION_SECRET` = Zufallswert (z. B. `openssl rand -hex 32`)
-   - `DATABASE_URL` = `${{Postgres.DATABASE_URL}}`
-4. *Settings → Networking → Generate Domain*. Region *EU West (Amsterdam)* für App und Datenbank.
-5. Die Tabellen legt die App beim Start selbst an.
-
-`railway.json` enthält Build, Start und Healthcheck (`/healthz`).
-
-## Technik
-
-Node 22, TypeScript, Express 5, Postgres (`pg`) oder Datei. Frontend ohne Framework
-(HTML, CSS, JavaScript in `public/`), Schrift IBM Plex Sans lokal (kein Google Fonts).
-Sicherheitskopfzeilen: CSP nur `'self'`, `Referrer-Policy: no-referrer` (der Code steht
-in der Adresse), `noindex`. Cookie der Lehrperson: HttpOnly, SameSite=Strict, Secure, 12 h.
-
-## Offene Punkte für nach dem Prototyp
-
-- Knopf «Mit GymiMate üben» kopiert nur einen Text; ein direkter Sprung in GymiMate fehlt.
-- Ein Passwort für alle Lehrpersonen; mehrere Lehrpersonen mit eigenen Klassen gibt es noch nicht.
-- Aktuelles Thema für den Pionierstatus wählt jede SchülerIn selbst; später ev. pro Klasse festlegen.
+```bash
+make db-up
+TEST_DATABASE_URL=postgresql://app:app@localhost:5432/app make test
+make db-down
+```

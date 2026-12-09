@@ -47,7 +47,7 @@
   const label = c => namen[c] || c;
 
   function parseCSV(text) {
-    text = text.replace(/^﻿/, "");
+    text = text.replace(/^\uFEFF/, "");
     const zeilen = text.split(/\r?\n/).filter(z => z.trim());
     if (!zeilen.length) return {};
     const trenn = [";", "\t", ","].find(t => zeilen[0].includes(t)) || ";";
