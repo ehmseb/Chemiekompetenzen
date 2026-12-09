@@ -1,11 +1,35 @@
-# Branch- und Deployment-Workflow
+# Plattformen, Branches und Deployment
 
-Einzige Stelle für Branchnamen, CI-Ablauf und Deployment. Andere Dokumente verweisen hierher.
+Einzige Stelle für Plattformen, Branchnamen, Branch-Schutz, CI-Ablauf, Hosting und
+Sicherung. Andere Dokumente verweisen hierher.
+
+Aufbau: Jeder Abschnitt nennt zuerst die **Anforderungen**. Sie gelten auf jeder Plattform.
+Darunter steht die **Umsetzung** auf der gewählten Plattform. Bei einem Plattformwechsel
+werden nur die Umsetzungen, die Tabelle «Plattformen» und der dort genannte
+plattformabhängige Code angepasst.
+
+## Plattformen
+
+| Baustein | Gewählt | Plattformdateien und -orte |
+|---|---|---|
+| Code-Plattform (Repository, PRs, Branch-Schutz) | GitHub | `.github/pull_request_template.md` |
+| CI | GitHub Actions | `.github/workflows/ci.yml` |
+| Hosting (Staging, Production) | Railway | `railway.json` (Build, Start, Healthcheck); übrige Einstellungen im Railway-Dashboard |
+| Datenbank | Postgres auf Railway | – |
+| Lokale Datenbank | Docker Compose | `compose.yaml` |
+
+**Plattformabhängiger Code** (bei einem Hosting-Wechsel prüfen, Stufe 2):
+
+| Stelle | Was | Warum |
+|---|---|---|
+| `src/server.ts` | `RAILWAY_ENVIRONMENT` schaltet den sicheren Modus (Secure-Cookie) ein | erkennt die Hosting-Umgebung zusätzlich zu `NODE_ENV=production` |
+| `src/store.ts` | Hosts `*.railway.internal` gelten als intern, ohne SSL | interne Datenbankverbindung der Plattform |
+| `src/app.ts` | `trust proxy` = 1 | die Plattform steht als ein Proxy vor der App |
 
 ## Branches
 
-- **`main`** – Production. Das Railway-Projekt «Production» deployt nur von hier.
-- **`staging`** – Abnahme. Das Railway-Projekt «Staging» deployt nur von hier.
+- **`main`** – Production. Die Production-Umgebung deployt nur von hier.
+- **`staging`** – Abnahme. Die Staging-Umgebung deployt nur von hier.
 - Feature-Branches immer von `staging` abzweigen. Präfix für Claude: `claude/<aufgabe>`,
   für andere Agenten siehe `AGENTS.md`.
 
@@ -13,20 +37,20 @@ Einzige Stelle für Branchnamen, CI-Ablauf und Deployment. Andere Dokumente verw
 
 1. Feature-Branch von `staging` erstellen.
 2. PR nach `staging` öffnen.
-3. CI abwarten: Job `test` mit `make setup` und `make test` (Lint, dann `npm test` mit
-   Build inkl. Typprüfung und Tests mit Datei-Speicher und Postgres). Die CI läuft bei
-   jedem PR, auch bei reiner Doku.
+3. CI abwarten: `make setup` und `make test` (Lint, dann `npm test` mit Build inkl.
+   Typprüfung und Tests mit Datei-Speicher und Postgres). Der Check heisst `test` und läuft
+   bei jedem PR, auch bei reiner Doku.
 4. Nach grüner CI nach `staging` mergen, Staging-Deployment und Browserprüfung.
 5. Auf Anweisung des Betreibers: PR `staging` → `main`, CI abwarten, mergen (Merge-Commit).
    Danach haben beide Branches denselben Inhalt; der zusätzliche Merge-Commit auf `main`
    ist normal.
-6. Production kontrollieren: Deploy-Status auf Railway, `/healthz` antwortet `{"ok":true}`,
-   Logs ohne Fehler.
+6. Production kontrollieren: Deploy-Status, `/healthz` antwortet `{"ok":true}`, Logs ohne
+   Fehler.
 
 ## Feste Regeln
 
-- Keine direkten Commits auf `main` oder `staging` (durchgesetzt vom Ruleset, siehe unten).
-- Production deployt erst nach grüner CI für genau diesen Commit («Wait for CI»).
+- Keine direkten Commits auf `main` oder `staging` (durchgesetzt vom Branch-Schutz).
+- Production deployt erst nach grüner CI für genau diesen Commit.
 - **Migrationen** (alle Arten):
   1. Änderungen am Datenbankschema in `src/store.ts` (die App führt es beim Start aus),
   2. Umbenennen oder Löschen von Kompetenz-IDs in `data/kompetenzen.json`.
@@ -34,65 +58,92 @@ Einzige Stelle für Branchnamen, CI-Ablauf und Deployment. Andere Dokumente verw
   Vor dem Merge nach `main` auf Staging ausgeführt und geprüft; vorher eine Sicherung von
   Production von Hand, Name im PR.
 
-## Branch-Schutz (GitHub-Ruleset)
+## Branch-Schutz
 
-Ein einziges Ruleset schützt `main` und `staging`. Rulesets gibt es kostenlos für öffentliche
-Repositories; für private braucht es GitHub Pro oder Team. Eingerichtet wird in zwei Etappen,
-weil GitHub den Check `test` erst zur Auswahl anbietet, wenn er einmal gelaufen ist.
+### Anforderungen
 
-**Etappe 1, beim Anlegen des Repositorys:**
-GitHub → *Settings → Rules → Rulesets → New ruleset → New branch ruleset*
+Für `main` und `staging`, an genau einer Stelle der Code-Plattform eingerichtet:
+
+1. Branches können nicht gelöscht werden.
+2. Ihre Geschichte kann nicht überschrieben werden (kein Force-Push).
+3. Änderungen nur über einen PR.
+4. Keine Freigabe durch eine zweite Person nötig (0 Freigaben). Ein Betreiber allein kann
+   den eigenen PR nicht freigeben, und der Agent merged nach grüner CI selbst nach `staging`
+   (`CLAUDE.md`). Arbeiten mehrere Menschen mit: 1 Freigabe und `CLAUDE.md` anpassen.
+5. Merge nur, wenn der Pflichtcheck `test` aus der eigenen CI grün ist. Die Quelle des
+   Checks ist festgelegt, damit kein anderer Dienst einen Check gleichen Namens melden kann.
+6. Niemand ist ausgenommen, auch der Betreiber nicht. Wenn nötig, den Schutz bewusst kurz
+   ausschalten.
+7. Nicht verlangt: dass ein PR vor dem Merge auf dem neusten Stand des Ziel-Branchs ist.
+
+Eingerichtet wird in zwei Etappen: **Etappe 1** (Punkte 1–4, 6) beim Anlegen des
+Repositorys, **Etappe 2** (Punkt 5) nach dem ersten CI-Lauf. Viele Plattformen bieten einen
+Check erst zur Auswahl an, wenn er einmal gelaufen ist.
+
+### Umsetzung auf GitHub (Ruleset)
+
+Eingerichtet als Ruleset `main und staging`. Rulesets gibt es kostenlos für öffentliche
+Repositories; für private braucht es einen bezahlten Plan (GitHub Pro oder Team).
+
+**Etappe 1:** *Settings → Rules → Rulesets → New ruleset → New branch ruleset*
 
 1. *Ruleset Name* `main und staging`, *Enforcement status* `Active`.
 2. *Bypass list* leer lassen.
 3. *Target branches → Add target → Include by pattern*: `main`, dann `staging`.
-4. Unter *Rules* einschalten:
-   - *Restrict deletions*
-   - *Block force pushes*
-   - *Require a pull request before merging*, *Required approvals* `0`
+4. Unter *Rules*: *Restrict deletions*, *Block force pushes*,
+   *Require a pull request before merging* mit *Required approvals* `0`.
 5. *Create*.
 
-**Etappe 2, nach dem ersten grünen CI-Lauf** (PR «Projektgerüst»):
-im selben Ruleset *Require status checks to pass → Add checks* → `test` mit der Quelle
-*GitHub Actions* wählen. *Require branches to be up to date before merging* bleibt aus.
+**Etappe 2:** im selben Ruleset *Require status checks to pass → Add checks* → `test` mit
+der Quelle *GitHub Actions*. *Require branches to be up to date before merging* bleibt aus.
 
-**Warum so:**
+Ein Ruleset statt zweier *Branch protection rules*: eine Regel für beide Branches, klare
+Ausnahmeliste.
 
-| Einstellung | Grund |
-|---|---|
-| Ruleset statt *Branch protection rule* | Eine Regel für beide Branches statt zwei, die man doppelt pflegt; klare Ausnahmeliste. |
-| Bypass list leer | Auch der Betreiber kann den Schutz nicht nebenbei umgehen. Wenn nötig, Ruleset bewusst kurz deaktivieren. |
-| Restrict deletions, Block force pushes | Die Branches und ihre Geschichte bleiben erhalten; Railway deployt nie einen Stand, der danach verschwindet. |
-| Pull request nötig | Jede Änderung hat eine PR-Beschreibung nach Vorlage, und die CI läuft immer. |
-| Required approvals `0` | Ein Betreiber allein kann den eigenen PR nicht freigeben, und der Agent merged nach grüner CI selbst nach `staging` (`CLAUDE.md`). Die Kontrolle liegt beim Pflichtcheck und bei der Anweisung für `main`. |
-| Pflichtcheck `test` von GitHub Actions | Ohne grüne CI kein Merge. Die Quelle festlegen, damit kein anderer Dienst einen Check `test` melden kann. |
-| Branches nicht «up to date» verlangen | Bei einem Betreiber kommen sich PRs selten in die Quere; es wäre nur Mehraufwand. |
+**Prüfen:** `gh api repos/ehmseb/Chemiekompetenzen/rules/branches/main` (und `.../staging`)
+listet `deletion`, `non_fast_forward`, `pull_request` und `required_status_checks`.
 
-**Prüfen:** `gh api repos/<owner>/<repo>/rules/branches/main` (und `.../staging`) listet
-`deletion`, `non_fast_forward`, `pull_request` und `required_status_checks`.
+## Hosting
+
+### Anforderungen
+
+1. Zwei getrennte Umgebungen, **Staging** und **Production**, jede mit eigener Datenbank
+   und eigenen Variablen (`LP_PASSWORT` und `SESSION_SECRET` pro Umgebung verschieden).
+   Echte Klassendaten liegen nie in Staging.
+2. Staging deployt nur von `staging`, Production nur von `main`, automatisch nach dem Merge.
+3. Deployt wird erst, wenn die CI für genau diesen Commit grün ist.
+4. Die Plattform fragt vor dem Umschalten den Healthcheck `/healthz` ab.
+5. Geheimnisse stehen nur in den Variablen der Plattform, nie im Repository.
+6. Region: EU, für App und Datenbank.
+7. Ohne `DATABASE_URL` speichert die App in eine Datei; auf Staging und Production ist
+   `DATABASE_URL` immer gesetzt.
+
+### Umsetzung auf Railway
+
+Zwei Railway-Projekte, «Staging» und «Production». In jedem:
+
+1. *New Project → Deploy from GitHub repo* → dieses Repository.
+2. Beim App-Dienst unter *Settings → Source* den Branch setzen (`staging` bzw. `main`)
+   und *Wait for CI* einschalten.
+3. *+ New → Database → PostgreSQL*.
+4. Beim App-Dienst unter *Variables*:
+   - `LP_PASSWORT` = langes Passwort (mindestens 10 Zeichen)
+   - `SESSION_SECRET` = Zufallswert (z. B. `openssl rand -hex 32`)
+   - `DATABASE_URL` = `${{Postgres.DATABASE_URL}}`
+5. *Settings → Networking → Generate Domain*. Region *EU West (Amsterdam)* für App und
+   Datenbank.
+6. Build, Start und Healthcheck stehen in `railway.json`. Die Tabellen legt die App beim
+   Start selbst an.
+
+Menünamen ändern sich gelegentlich; im Zweifel die aktuelle Railway-Dokumentation prüfen.
 
 ## Sicherung
 
-Railway → Projekt «Production» → Dienst *Postgres* → *Backups* → *Create Backup*.
-Name der Sicherung im PR nennen. Zurückspielen nur auf Anweisung des Betreibers.
+### Anforderungen
 
-## Railway einrichten
+Vor jeder Migration eine Sicherung der Production-Datenbank von Hand, mit Namen, der im PR
+steht. Zurückspielen nur auf Anweisung des Betreibers.
 
-GitHub Pages allein reicht nicht, weil die Einschätzungen gespeichert werden müssen.
-Darum: Code auf GitHub, App und Datenbank auf Railway. Zwei getrennte Projekte, damit
-Variablen und echte Klassendaten nie in der Abnahme landen.
+### Umsetzung auf Railway
 
-Für **jedes** der beiden Projekte («Staging» aus `staging`, «Production» aus `main`):
-
-1. Railway: neues Projekt → *Deploy from GitHub repo* → dieses Repo.
-2. Beim App-Dienst unter *Settings → Source* den Branch setzen (`staging` bzw. `main`)
-   und *Wait for CI* einschalten.
-3. Im selben Projekt *+ New → Database → PostgreSQL*.
-4. Beim App-Dienst unter *Variables* setzen:
-   - `LP_PASSWORT` = langes Passwort (mindestens 10 Zeichen), pro Projekt verschieden
-   - `SESSION_SECRET` = Zufallswert (z. B. `openssl rand -hex 32`), pro Projekt verschieden
-   - `DATABASE_URL` = `${{Postgres.DATABASE_URL}}`
-5. *Settings → Networking → Generate Domain*. Region *EU West (Amsterdam)* für App und Datenbank.
-6. Die Tabellen legt die App beim Start selbst an.
-
-`railway.json` enthält Build, Start und Healthcheck (`/healthz`).
+Projekt «Production» → Dienst *Postgres* → *Backups* → Sicherung anlegen.
