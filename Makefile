@@ -6,7 +6,7 @@ setup:
 dev:
 	npm run dev
 
-# Dieselben Schritte wie .github/workflows/ci.yml.
+# Die CI ruft nur diese Ziele auf (make setup, make test).
 # Mit TEST_DATABASE_URL laufen die Tests zusätzlich gegen Postgres (in der CI immer).
 test: lint
 	npm test

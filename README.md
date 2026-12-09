@@ -7,7 +7,7 @@ Klassenüberblick und ordnet die Namen nur im eigenen Browser zu.
 - Was als Nächstes ansteht: [`NAECHSTE-SCHRITTE.md`](NAECHSTE-SCHRITTE.md)
 - Alle Dokumente (Produkt, Workflow, Vorlagen): [`docs/README.md`](docs/README.md)
 - Arbeitsregeln für Agenten: [`CLAUDE.md`](CLAUDE.md), [`AGENTS.md`](AGENTS.md)
-- Branches, CI und Deployment: [`docs/deployment-workflow.md`](docs/deployment-workflow.md)
+- Plattformen, Branches, CI und Deployment: [`docs/deployment-workflow.md`](docs/deployment-workflow.md)
 
 ## Projektstruktur
 
@@ -33,7 +33,7 @@ Ohne `DATABASE_URL` speichert die App in `data/einschaetzungen.local.json`.
 
 ## Tests
 
-Derselbe Befehl läuft in der CI (`.github/workflows/ci.yml`).
+Die CI ruft denselben Befehl auf.
 
 ```bash
 make test      # npm run lint, dann npm test (Build mit Typprüfung, Tests)
