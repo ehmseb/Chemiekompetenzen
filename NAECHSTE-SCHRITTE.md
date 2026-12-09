@@ -5,8 +5,6 @@ Stand: 09.12.2026. Nur aktuell notwendige Schritte. Erledigtes wird gelöscht.
 
 ## 1. Betreiber
 
-- [ ] Entscheid: Browser-Rauchtests einrichten? Vorschlag in
-      [`docs/tests/teststrategie.md`](docs/tests/teststrategie.md#browser-rauchtests).
 - [ ] Hosting einrichten (Staging und Production) nach
       [`docs/deployment-workflow.md`](docs/deployment-workflow.md#hosting), Abschnitt «Hosting».
 - [ ] Danach Browserprüfung auf Staging (Vorlage `docs/tests/browserpruefung-vorlage.md`):
@@ -21,3 +19,6 @@ Stand: 09.12.2026. Nur aktuell notwendige Schritte. Erledigtes wird gelöscht.
 - [ ] «Mit GymiMate üben» kopiert nur einen Text; ein direkter Sprung in GymiMate fehlt.
 - [ ] Ein Passwort für alle Lehrpersonen; mehrere Lehrpersonen mit eigenen Klassen gibt es noch nicht.
 - [ ] Aktuelles Thema für den Pionierstatus wählt jede SchülerIn selbst; später ev. pro Klasse festlegen.
+- [ ] Browser-Rauchtests erneut vorschlagen nach dem ersten Einsatz mit einer Klasse oder vor
+      dem nächsten grösseren Feature an der Oberfläche
+      ([`docs/tests/teststrategie.md`](docs/tests/teststrategie.md#browser-rauchtests)).

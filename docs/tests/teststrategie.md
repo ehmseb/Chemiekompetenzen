@@ -16,7 +16,7 @@ wird diese Datei im selben PR nachgeführt.
 | Oberfläche und Kompetenzliste laufen auseinander | Regeltests: Grundkompetenz-IDs und `sol` existieren als Themen; jede Kompetenz hat ein Thema | CI | `test/kompetenzen.test.ts` |
 | Fehler in den Browser-Skripten | ESLint für `public/*.js` | CI | `eslint.config.js` |
 | Typfehler im Server | TypeScript strict im Build | CI | `tsconfig.json` |
-| Hauptabläufe im Browser brechen (Anmeldung, Links erzeugen, Einschätzen, Namensliste, Klassenüberblick) | Browser-Rauchtest, 1280 und 390 px | **noch nicht eingerichtet**, siehe unten | – |
+| Hauptabläufe im Browser brechen (Anmeldung, Links erzeugen, Einschätzen, Namensliste, Klassenüberblick) | Browser-Rauchtest, 1280 und 390 px | **zurückgestellt**, bis dahin Browserprüfung von Hand; siehe unten | – |
 | Aussehen, Verständlichkeit, Druck der Linkzettel | Browserprüfung von Hand (U1, U2, …) | Staging | `docs/tests/` |
 
 ## Regeln, die ein Test festhält
@@ -29,7 +29,9 @@ wird diese Datei im selben PR nachgeführt.
 
 ## Browser-Rauchtests
 
-Status: **vorgeschlagen am 09.12.2026, Entscheid des Betreibers offen.**
+Status: **zurückgestellt am 09.12.2026 (Entscheid Betreiber).** Wieder vorschlagen nach
+dem ersten Einsatz mit einer Klasse oder vor dem nächsten grösseren Feature an der
+Oberfläche, je nachdem, was zuerst eintritt.
 
 Die Oberfläche hat echte Abläufe, und ein Teil davon läuft nur im Browser (Namensliste aus
 der CSV, Linkzettel). Diese Teile prüft heute kein automatischer Test. Vorschlag nach dem
