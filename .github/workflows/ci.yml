@@ -1,6 +1,8 @@
 name: CI
 
-# Dieselben Schritte wie im Makefile (make test).
+# Plattformdatei: GitHub Actions (siehe docs/deployment-workflow.md, Abschnitt Plattformen).
+# Ruft nur Ziele aus dem Makefile auf. Bei einer anderen CI dieselben Ziele aufrufen,
+# den Job wieder «test» nennen und Node 22 sowie Postgres 16 bereitstellen.
 # Pflichtcheck im Branch-Schutz: "test".
 
 on:
