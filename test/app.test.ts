@@ -126,6 +126,14 @@ suite("Datei-Speicher", async () => {
   return { store: new DateiStore(path.join(dir, "daten.json")), aufraeumen: () => rm(dir, { recursive: true }) };
 });
 
+// Regel: In der CI laufen die Tests immer auch gegen Postgres (dieselbe Datenbankart wie
+// Production). Lokal nur mit TEST_DATABASE_URL, z. B. nach make db-up.
+if (process.env.CI && !process.env.TEST_DATABASE_URL) {
+  test("Postgres-Tests in der CI", () => {
+    assert.fail("TEST_DATABASE_URL fehlt in der CI; die Postgres-Tests dürfen dort nie ausfallen.");
+  });
+}
+
 if (process.env.TEST_DATABASE_URL) {
   suite("Postgres", async () => {
     const store = new PgStore(process.env.TEST_DATABASE_URL!);
