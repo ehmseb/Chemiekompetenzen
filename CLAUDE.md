@@ -12,6 +12,7 @@ Code-Plattform). **CI** ist die automatische Prüfung, ihr Pflichtcheck heisst `
 Im Zweifel gilt der Ideen-Chat.
 
 - **Ideen-Chat (Normalfall):** nur im Chat. Keine Dateien ändern, nichts committen.
+  Zu jeder vorgeschlagenen Regel nennen, mit welchem Test sie festgehalten würde.
 - **Festhalten:** nur auf ausdrücklichen Wunsch («halte das fest»). Ergebnis als Dokument
   in `docs/`, kleiner Doku-PR nach `staging`.
 - **Auftrag:** nur auf ausdrückliche Anweisung («setz das um»). Branch von `staging`,
@@ -24,7 +25,8 @@ Im Zweifel gilt der Ideen-Chat.
    wenn der Betreiber es verlangt oder die Änderung Server (`src/`) und Oberfläche
    (`public/`) betrifft.
 3. Stufe bestimmen (unten).
-4. Zuerst den Test schreiben, der die neue Regel festhält und rot ist.
+4. Zuerst den Test schreiben, der die neue Regel festhält und rot ist. Die Testarten und
+   ihre Gründe stehen in `docs/tests/teststrategie.md`.
 
 ## Stufen
 
@@ -67,6 +69,7 @@ lässt sie still verwaisen; darum ist das Stufe 3.
 
 - `NAECHSTE-SCHRITTE.md` aktualisieren: nur offene Schritte, Erledigtes löschen.
 - Neue Dokumente in `docs/README.md` eintragen.
+- Neue Regeln, Risiken oder Testarten in `docs/tests/teststrategie.md` nachführen.
 - Dem Betreiber nennen: PR, Prüfstatus, was im Browser zu prüfen ist (Seite, Weg,
   1280/390 px, erwartetes Ergebnis) oder dass nichts nötig ist.
 - Nichts als geprüft melden, was nicht geprüft wurde.

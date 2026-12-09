@@ -5,6 +5,8 @@ Stand: 09.12.2026. Nur aktuell notwendige Schritte. Erledigtes wird gelöscht.
 
 ## 1. Betreiber
 
+- [ ] Entscheid: Browser-Rauchtests einrichten? Vorschlag in
+      [`docs/tests/teststrategie.md`](docs/tests/teststrategie.md#browser-rauchtests).
 - [ ] Hosting einrichten (Staging und Production) nach
       [`docs/deployment-workflow.md`](docs/deployment-workflow.md#hosting), Abschnitt «Hosting».
 - [ ] Danach Browserprüfung auf Staging (Vorlage `docs/tests/browserpruefung-vorlage.md`):

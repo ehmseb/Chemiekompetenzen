@@ -39,7 +39,7 @@ plattformabhängige Code angepasst.
 2. PR nach `staging` öffnen.
 3. CI abwarten: `make setup` und `make test` (Lint, dann `npm test` mit Build inkl.
    Typprüfung und Tests mit Datei-Speicher und Postgres). Der Check heisst `test` und läuft
-   bei jedem PR, auch bei reiner Doku.
+   bei jedem PR, auch bei reiner Doku. Was die Tests abdecken: `docs/tests/teststrategie.md`.
 4. Nach grüner CI nach `staging` mergen, Staging-Deployment und Browserprüfung.
 5. Auf Anweisung des Betreibers: PR `staging` → `main`, CI abwarten, mergen (Merge-Commit).
    Danach haben beide Branches denselben Inhalt; der zusätzliche Merge-Commit auf `main`
