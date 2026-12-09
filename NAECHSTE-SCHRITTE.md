@@ -5,9 +5,6 @@ Stand: 09.12.2026. Nur aktuell notwendige Schritte. Erledigtes wird gelöscht.
 
 ## 1. Betreiber
 
-- [ ] Nach grüner CI im PR «Projektgerüst»: Branch-Schutz für `main` und `staging`
-      aktivieren (kein direkter Push, Pflichtcheck `test`).
-- [ ] Release `staging` → `main` anweisen, damit beide Branches denselben Stand haben.
 - [ ] Railway einrichten: zwei Projekte «Staging» und «Production» nach
       [`docs/deployment-workflow.md`](docs/deployment-workflow.md#railway-einrichten).
 - [ ] Danach Browserprüfung auf Staging (Vorlage `docs/tests/browserpruefung-vorlage.md`):
