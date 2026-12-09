@@ -1,0 +1,10 @@
+# Nur für lokale Tests gegen Postgres (make db-up). Die App selbst läuft ohne Docker.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: app
+    ports:
+      - "5432:5432"
