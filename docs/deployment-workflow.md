@@ -33,6 +33,12 @@ plattformabhängige Code angepasst.
 - **`staging`** – Abnahme. Die Staging-Umgebung deployt nur von hier.
 - Feature-Branches immer von `staging` abzweigen. Präfix für Claude: `claude/<aufgabe>`,
   für andere Agenten siehe `AGENTS.md`.
+- **`staging` ist der Standardbranch des Repositorys** (seit 15.12.2026). Folgen:
+  - Neue PRs zielen von selbst auf `staging`. Für den Release-PR `staging` → `main` muss
+    `main` ausdrücklich als Ziel gewählt werden.
+  - Sicherheits-PRs von Dependabot zielen auf `staging` und gehen wie jede Änderung über
+    `staging` nach `main`.
+  - `Closes #<nummer>` in einem PR schliesst das Issue beim Merge nach `staging`.
 
 ## Ablauf
 
