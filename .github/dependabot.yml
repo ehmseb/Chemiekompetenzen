@@ -2,7 +2,7 @@
 # - PRs zielen auf staging und gehen wie jede Änderung über staging nach main.
 # - Kleine Updates (Minor, Patch) kommen gebündelt in einem PR; Hauptversionen einzeln.
 # - Sicherheits-Updates kommen gebündelt in einem PR ("sicherheit"). Sie zielen auf den
-#   Standardbranch des Repositorys (zurzeit main), nicht auf target-branch.
+#   Standardbranch des Repositorys (staging), nicht auf target-branch.
 version: 2
 updates:
   - package-ecosystem: npm
