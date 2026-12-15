@@ -14,6 +14,7 @@ plattformabhängige Code angepasst.
 |---|---|---|
 | Code-Plattform (Repository, PRs, Branch-Schutz) | GitHub | `.github/pull_request_template.md` |
 | CI | GitHub Actions | `.github/workflows/ci.yml` |
+| Abhängigkeits-Updates | Dependabot (npm, GitHub Actions; monatlich, gebündelt, Ziel `staging`) | `.github/dependabot.yml` |
 | Hosting (Staging, Production) | Railway | `railway.json` (Build, Start, Healthcheck); übrige Einstellungen im Railway-Dashboard |
 | Datenbank | Postgres auf Railway | – |
 | Lokale Datenbank | Docker Compose | `compose.yaml` |
