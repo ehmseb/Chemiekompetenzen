@@ -5,8 +5,12 @@ Stand: 18.12.2026. Nur aktuell notwendige Schritte. Erledigtes wird gelöscht.
 
 ## 1. Betreiber
 
-- [ ] Hosting einrichten (Staging und Production) nach
-      [`docs/deployment-workflow.md`](docs/deployment-workflow.md#hosting), Abschnitt «Hosting».
+Stand Hosting: Production läuft (Release vom 18.12.2026, Healthcheck antwortet, Browserprüfung
+U1 bis U4 bestanden). Production deployt erst nach grüner CI («Wait for CI» ist an).
+
+- [ ] Staging-Umgebung einrichten nach
+      [`docs/deployment-workflow.md`](docs/deployment-workflow.md#hosting), Abschnitt «Hosting»
+      (eigenes Projekt, eigene Datenbank, Branch `staging`, Wait for CI).
 - [ ] Danach Browserprüfung auf Staging (Vorlage `docs/tests/browserpruefung-vorlage.md`):
   - U1: `/lehrperson`, anmelden, Klasse mit 3 Links erzeugen, 1280 px → CSV wird heruntergeladen, Klasse erscheint.
   - U2: einen der Links öffnen, 390 px → Kompetenzen nach Themen, Einschätzung setzen bleibt nach Neuladen.
