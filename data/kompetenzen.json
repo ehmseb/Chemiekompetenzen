@@ -1,6 +1,6 @@
 {
   "titel": "Kompetenzraster Chemie",
-  "stand": "2026-12-01",
+  "stand": "2026-12-18",
   "stufen": {
     "B": "Basis",
     "G": "Grundanspruch",
@@ -1184,7 +1184,7 @@
     },
     {
       "id": "S1",
-      "formulierung": "Ich kann mich für eine Lernphase motivieren und auch dann anfangen und dranbleiben, wenn ich lieber etwas anderes machen würde.",
+      "formulierung": "Ich kann mich für eine Lernphase motivieren, Unklarheiten zum Auftrag klären, bevor ich anfange, und dranbleiben, wenn ich lieber etwas anderes machen würde.",
       "stufe": "S",
       "stufe_name": "überfachlich",
       "thema_id": "sol",
@@ -1232,6 +1232,45 @@
       "bereich": "ueberfachlich",
       "grundkompetenz": false,
       "nachweis": "Praktikum, Gruppenarbeiten",
+      "fuer_schnelle": null
+    },
+    {
+      "id": "S5",
+      "formulierung": "Ich kann meine Lernzeit über mehrere Lektionen selbst einteilen, einen Lernplan machen und ihn einhalten.",
+      "stufe": "S",
+      "stufe_name": "überfachlich",
+      "thema_id": "sol",
+      "thema": "Selbstorganisiert lernen",
+      "semester": null,
+      "bereich": "ueberfachlich",
+      "grundkompetenz": false,
+      "nachweis": "Repetition Klasse 1, jede längere SOL-Phase",
+      "fuer_schnelle": null
+    },
+    {
+      "id": "S6",
+      "formulierung": "Ich kann einschätzen, wie viel Führung ich brauche, und für jedes Thema den passenden Lernweg wählen.",
+      "stufe": "S",
+      "stufe_name": "überfachlich",
+      "thema_id": "sol",
+      "thema": "Selbstorganisiert lernen",
+      "semester": null,
+      "bereich": "ueberfachlich",
+      "grundkompetenz": false,
+      "nachweis": "Repetition Klasse 1 (klassischer oder geführter Weg)",
+      "fuer_schnelle": null
+    },
+    {
+      "id": "S7",
+      "formulierung": "Ich kann einen KI-Lernassistenten so nutzen, dass ich selbst denke: zuerst meine eigene Antwort, dann prüfen und erklären lassen.",
+      "stufe": "S",
+      "stufe_name": "überfachlich",
+      "thema_id": "sol",
+      "thema": "Selbstorganisiert lernen",
+      "semester": null,
+      "bereich": "ueberfachlich",
+      "grundkompetenz": false,
+      "nachweis": "Repetition Klasse 1, Arbeit mit GymiMate",
       "fuer_schnelle": null
     }
   ]

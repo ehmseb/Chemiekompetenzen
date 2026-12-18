@@ -12,5 +12,5 @@ type Kompetenzliste = { kompetenzen: { id: string }[] };
 
 const liste = JSON.parse(readFileSync(KOMPETENZEN_PFAD, "utf8")) as Kompetenzliste;
 
-/** Alle gültigen Kompetenz-IDs (K1 … K81, S1 … S4). */
+/** Alle gültigen Kompetenz-IDs (K1 … K81, S1 … S7). */
 export const KOMPETENZ_IDS: ReadonlySet<string> = new Set(liste.kompetenzen.map((k) => k.id));

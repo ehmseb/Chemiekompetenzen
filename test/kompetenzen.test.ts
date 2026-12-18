@@ -35,4 +35,11 @@ describe("Kompetenzliste und Oberfläche", () => {
   test("jede Kompetenz gehört zu einem bestehenden Thema", () => {
     assert.deepEqual(liste.kompetenzen.filter((k) => !themenIds.has(k.thema_id)).map((k) => k.id), []);
   });
+
+  // Regel (Entscheid Betreiber, Repetition Klasse 1): Die SOL-Kompetenzen S1 bis S7 existieren
+  // und gehören zum Thema «sol». S5 bis S7 ersetzen die Aussagen zur Gruppenarbeit.
+  test("die überfachlichen Kompetenzen S1 bis S7 existieren im Thema «sol»", () => {
+    const sol = liste.kompetenzen.filter((k) => k.thema_id === "sol").map((k) => k.id);
+    assert.deepEqual(sol, ["S1", "S2", "S3", "S4", "S5", "S6", "S7"]);
+  });
 });
