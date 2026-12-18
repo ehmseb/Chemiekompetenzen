@@ -1,0 +1,34 @@
+# Dependabot: Versions-Updates für npm und GitHub Actions.
+# - PRs zielen auf staging und gehen wie jede Änderung über staging nach main.
+# - Kleine Updates (Minor, Patch) kommen gebündelt in einem PR; Hauptversionen einzeln.
+# - Sicherheits-Updates kommen gebündelt in einem PR ("sicherheit"). Sie zielen auf den
+#   Standardbranch des Repositorys (staging), nicht auf target-branch.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    target-branch: staging
+    schedule:
+      interval: monthly
+      time: "05:00"
+      timezone: Europe/Zurich
+    open-pull-requests-limit: 3
+    groups:
+      sicherheit:
+        applies-to: security-updates
+        patterns: ["*"]
+      kleine-updates:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: staging
+    schedule:
+      interval: monthly
+      time: "05:00"
+      timezone: Europe/Zurich
+    groups:
+      actions:
+        patterns: ["*"]

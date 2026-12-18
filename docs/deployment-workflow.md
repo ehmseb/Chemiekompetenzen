@@ -14,6 +14,7 @@ plattformabhängige Code angepasst.
 |---|---|---|
 | Code-Plattform (Repository, PRs, Branch-Schutz) | GitHub | `.github/pull_request_template.md` |
 | CI | GitHub Actions | `.github/workflows/ci.yml` |
+| Abhängigkeits-Updates | Dependabot (npm, GitHub Actions; monatlich, gebündelt, Ziel `staging`) | `.github/dependabot.yml` |
 | Hosting (Staging, Production) | Railway | `railway.json` (Build, Start, Healthcheck); übrige Einstellungen im Railway-Dashboard |
 | Datenbank | Postgres auf Railway | – |
 | Lokale Datenbank | Docker Compose | `compose.yaml` |
@@ -32,6 +33,12 @@ plattformabhängige Code angepasst.
 - **`staging`** – Abnahme. Die Staging-Umgebung deployt nur von hier.
 - Feature-Branches immer von `staging` abzweigen. Präfix für Claude: `claude/<aufgabe>`,
   für andere Agenten siehe `AGENTS.md`.
+- **`staging` ist der Standardbranch des Repositorys** (seit 15.12.2026). Folgen:
+  - Neue PRs zielen von selbst auf `staging`. Für den Release-PR `staging` → `main` muss
+    `main` ausdrücklich als Ziel gewählt werden.
+  - Sicherheits-PRs von Dependabot zielen auf `staging` und gehen wie jede Änderung über
+    `staging` nach `main`.
+  - `Closes #<nummer>` in einem PR schliesst das Issue beim Merge nach `staging`.
 
 ## Ablauf
 

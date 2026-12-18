@@ -1,6 +1,6 @@
 # Nächste Schritte
 
-Stand: 09.12.2026. Nur aktuell notwendige Schritte. Erledigtes wird gelöscht.
+Stand: 18.12.2026. Nur aktuell notwendige Schritte. Erledigtes wird gelöscht.
 Übersicht aller Dokumente: [`docs/README.md`](docs/README.md).
 
 ## 1. Betreiber
@@ -11,6 +11,7 @@ Stand: 09.12.2026. Nur aktuell notwendige Schritte. Erledigtes wird gelöscht.
   - U1: `/lehrperson`, anmelden, Klasse mit 3 Links erzeugen, 1280 px → CSV wird heruntergeladen, Klasse erscheint.
   - U2: einen der Links öffnen, 390 px → Kompetenzen nach Themen, Einschätzung setzen bleibt nach Neuladen.
   - U3: `/lehrperson`, Klassenüberblick der Klasse, 1280 px → Einschätzung aus U2 sichtbar; Linkzettel mit QR-Code druckbar.
+  - U4: einen SchülerInnen-Link öffnen, 390 px, Filter «Überfachlich» → S1 bis S7 erscheinen, S1 mit «Unklarheiten zum Auftrag klären».
 
 ## 2. Wartet auf Antwort von aussen
 
