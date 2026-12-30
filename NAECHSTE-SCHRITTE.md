@@ -19,6 +19,11 @@ U1 bis U4 bestanden). Production deployt erst nach grüner CI.
   - U5: SchülerInnen-Link, 390 px → oben «Woran arbeitet ihr gerade im Unterricht?» ohne Vorauswahl; nach der Wahl erscheint der Status und wechselt mit den Einschätzungen (noch offen, off track, on track).
   - U6: gleiche Seite, Abschnitt «Kompetenzen» → vier Stufen erklärt, kein «Mit GymiMate üben», kein Nachweis.
   - U7: `/lehrperson`, 1280 px → Spalte «Status» zeigt für dieselbe SchülerIn und dasselbe Thema denselben Status.
+  - U8: `/lehrperson`, «Neue Links erzeugen», 1280 px → ohne Stundentafel nicht möglich; danach steht die Tafel bei der Klasse.
+  - U9: Link einer Klasse mit alter Tafel, 390 px → 5 Semester, keine Organische Chemie, Crashkurs beim Schalenmodell im 2. Semester.
+  - U10: `/lehrperson`, zwischen Klassen beider Tafeln wechseln, 1280 px → Themenliste wechselt mit.
+- [ ] Vor dem Release nach `main`: Sicherung der Production-Datenbank von Hand (Stufe 3, neue Spalte
+      für die Stundentafel, [Konzept](docs/konzepte/stundentafeln.md)); Name der Sicherung in den PR.
 
 ## 2. Wartet auf Antwort von aussen
 

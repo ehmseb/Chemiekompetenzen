@@ -13,12 +13,14 @@
 
   let TOPICS, COMPS, state = {};
   try {
-    ({ TOPICS, COMPS } = await ladeKompetenzen());
+    const liste = await ladeKompetenzen();
     const r = await fetch(API);
     if (r.status === 404) return fehlerSeite("Diesen Link gibt es nicht. Prüfe, ob du ihn vollständig kopiert hast, oder frag deine Lehrperson.");
     if (r.status === 429) return fehlerSeite("Zu viele Versuche. Bitte warte ein paar Minuten.");
     if (!r.ok) throw new Error(String(r.status));
-    state = (await r.json()).einschaetzungen || {};
+    const p = await r.json();
+    state = p.einschaetzungen || {};
+    ({ TOPICS, COMPS } = formeListe(liste, p.stundentafel));
   } catch (e) {
     return fehlerSeite("Das Kompetenzraster konnte nicht geladen werden. Bitte lade die Seite neu.");
   }
@@ -140,6 +142,8 @@
   function renderAll(keepScroll) { renderDemo(); renderOverview(); renderStatus(); const y = window.scrollY; renderList(); if (keepScroll) window.scrollTo(0, y); }
   ["f-area", "f-sem", "f-lvl", "f-st"].forEach(id => $(id).onchange = renderList);
   $("f-q").oninput = renderList;
+  $("f-sem").innerHTML = `<option value="all">Alle Semester</option>` +
+    [...new Set(TOPICS.map(semOf).filter(Boolean))].map(s => `<option value="${s}">${s}. Semester</option>`).join("");
   $("stufen").innerHTML = Object.keys(STUFE).map(s => `<div><dt>${STUFE[s]}</dt><dd>${STUFE_HILFE[s]}</dd></div>`).join("");
   renderAll();
 })();

@@ -128,7 +128,9 @@
   $("#logout").onclick = async () => { await api("/api/lp/abmelden", { method: "POST" }).catch(() => { }); zeigeLogin(); };
 
   /* ------------------------------- Daten -------------------------------- */
-  const { TOPICS, COMPS } = await ladeKompetenzen();
+  const liste = await ladeKompetenzen();
+  let { TOPICS, COMPS } = formeListe(liste, "neu"); // wechselt mit der Stundentafel der Klasse
+  const tafelName = t => liste.stundentafeln[t]?.name || t;
   const compsOf = id => COMPS.filter(c => c.topic === id);
   let klassen = [], daten = null, sel = null;
   const SUS = () => {
@@ -139,10 +141,15 @@
 
   const tp = $("#tp");
   const og = (lab, ts) => ts.length ? `<optgroup label="${lab}">` + ts.map(t => `<option value="${t.id}">${esc(t.name)} (${semLabel(t)})</option>`).join("") + "</optgroup>" : "";
-  tp.innerHTML = og("Grundkompetenzen", GRUND.map(id => TOPICS.find(t => t.id === id)).filter(Boolean)) +
-    og("Themenspezifisch", TOPICS.filter(t => !GRUND.includes(t.id) && t.id !== "sol")) +
-    og("Überfachlich", TOPICS.filter(t => t.id === "sol"));
-  tp.value = TOPICS.some(t => t.id === ls.get(THEMA_KEY)) ? ls.get(THEMA_KEY) : TOPICS[0].id;
+  function zeigeThemen(tafel) {
+    ({ TOPICS, COMPS } = formeListe(liste, tafel));
+    const vorher = tp.value || ls.get(THEMA_KEY);
+    tp.innerHTML = og("Grundkompetenzen", GRUND.map(id => TOPICS.find(t => t.id === id)).filter(Boolean)) +
+      og("Themenspezifisch", TOPICS.filter(t => !GRUND.includes(t.id) && t.id !== "sol")) +
+      og("Überfachlich", TOPICS.filter(t => t.id === "sol"));
+    tp.value = TOPICS.some(t => t.id === vorher) ? vorher : TOPICS[0].id;
+  }
+  zeigeThemen("neu");
   tp.onchange = () => { ls.set(THEMA_KEY, tp.value); sel = null; render(); };
 
   async function ladeKlassen() {
@@ -159,6 +166,7 @@
   async function ladeDaten() {
     const k = $("#cls").value;
     daten = k ? await api("/api/lp/klassen/" + encodeURIComponent(k)) : null;
+    if (daten) zeigeThemen(daten.stundentafel);
     if (k) ls.set(KLASSE_KEY, k);
     // Ohne gemerkte Wahl: das Thema mit den meisten Einschätzungen zeigen
     if (daten && !ls.get(THEMA_KEY)) {
@@ -243,7 +251,7 @@
   function renderKlassenListe() {
     const ul = $("#class-list");
     ul.hidden = !klassen.length;
-    ul.innerHTML = klassen.map((k, i) => `<li><span><strong>${esc(k.klasse)}</strong> <span class="meta">· ${k.anzahl} Links</span></span>
+    ul.innerHTML = klassen.map((k, i) => `<li><span><strong>${esc(k.klasse)}</strong> <span class="meta">· ${k.anzahl} Links · ${esc(tafelName(k.stundentafel))}</span></span>
       <span class="acts">
         <button class="btn-ghost" data-csv="${i}">Liste herunterladen</button>
         <button class="btn-ghost" data-slips="${i}">Linkzettel</button>
@@ -260,13 +268,24 @@
     });
   }
 
+  // Gibt es die Klasse schon, steht ihre Stundentafel fest.
+  const tafelWahl = $("#new-tafel");
+  tafelWahl.innerHTML = `<option value="">Bitte wählen …</option>` +
+    Object.keys(liste.stundentafeln).map(t => `<option value="${t}">${esc(tafelName(t))}</option>`).join("");
+  function gleicheTafelAb() {
+    const name = $("#new-cls").value.trim().replace(/\s+/g, " ");
+    const k = klassen.find(x => x.klasse === name);
+    if (k) tafelWahl.value = k.stundentafel; else if (tafelWahl.disabled) tafelWahl.value = "";
+    tafelWahl.disabled = !!k;
+  }
+  $("#new-cls").oninput = gleicheTafelAb;
   $("#new-form").onsubmit = async e => {
     e.preventDefault(); $("#new-err").textContent = "";
     try {
-      const r = await api("/api/lp/klassen", { method: "POST", body: { klasse: $("#new-cls").value, anzahl: Number($("#new-n").value) } });
+      const r = await api("/api/lp/klassen", { method: "POST", body: { klasse: $("#new-cls").value, anzahl: Number($("#new-n").value), stundentafel: tafelWahl.value } });
       csvKlasse(r.klasse, r.codes);
       toast(`${r.codes.length} Links erzeugt. Liste wurde heruntergeladen.`);
-      $("#new-cls").value = "";
+      $("#new-cls").value = ""; tafelWahl.value = ""; tafelWahl.disabled = false;
       await ladeKlassen(); $("#cls").value = r.klasse; await ladeDaten();
     } catch (err) { $("#new-err").textContent = err.message; }
   };
