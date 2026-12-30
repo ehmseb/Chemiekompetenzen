@@ -20,21 +20,21 @@ der neuen Teile offen). Production deployt erst nach grüner CI.
   - U8: `/lehrperson`, «Neue Links erzeugen», 1280 px → ohne Stundentafel nicht möglich; danach steht die Tafel bei der Klasse.
   - U9: Link einer Klasse mit alter Tafel, 390 px → 5 Semester, keine Organische Chemie, Crashkurs beim Schalenmodell im 2. Semester.
   - U10: `/lehrperson`, zwischen Klassen beider Tafeln wechseln, 1280 px → Themenliste wechselt mit.
+  - U11: `/lehrperson`, «Kompetenzen bearbeiten», Metalle, K30 auf Basis stellen, 1280 px → gespeichert, zählt im Überblick für den Status.
+  - U12: Kompetenz hinzufügen, dann Schülerlink, 390 px → N1 erscheint im Thema und lässt sich einschätzen.
+  - U13: Kompetenz entfernen und wieder aufnehmen, 1280 px → verschwindet und kommt mit den Einschätzungen zurück.
 - [ ] Bevor echte Klassen damit arbeiten:
-  - Sicherung der Datenbank regeln. Von Hand geht sie im heutigen Plan der Hosting-Plattform
-    nicht; Möglichkeiten: grösserer Plan oder eigener Export.
+  - Nächtliche Sicherung einrichten und einmal von Hand auslösen, nach
+    [`docs/deployment-workflow.md`](docs/deployment-workflow.md#sicherung), Abschnitt «Sicherung».
   - Staging-Umgebung einrichten nach
     [`docs/deployment-workflow.md`](docs/deployment-workflow.md#hosting), Abschnitt «Hosting».
+- [ ] Bei Metallen, Molekülen und Gleichgewicht zählt nur je eine Basis-Kompetenz für den Status.
+      Der Betreiber kann das unter «Kompetenzen bearbeiten» selbst ändern.
 
 ## 2. Wartet auf Antwort von aussen
 
 ## 3. Agenten auf Auftrag
 
-- [ ] Kompetenzen auf der Lehrpersonenseite hinzufügen, entfernen und ihre Stufe (Basis, Standard,
-      Erweiterung) ändern. Vorher Konzept: Die Liste zieht dafür von der Datei in die Datenbank;
-      zu klären ist, was beim Entfernen mit gespeicherten Einschätzungen geschieht.
-- [ ] Bei Metallen, Molekülen und Gleichgewicht zählt nur je eine Basis-Kompetenz für den Status.
-      Prüfen, ob einzelne Standard-Kompetenzen Basis werden sollen.
 - [ ] Ein Passwort für alle Lehrpersonen; mehrere Lehrpersonen mit eigenen Klassen gibt es noch nicht.
 - [ ] Aktuelles Thema für den Status wählt jede SchülerIn selbst; später ev. pro Klasse festlegen.
 - [ ] Browser-Rauchtests erneut vorschlagen nach dem ersten Einsatz mit einer Klasse oder vor

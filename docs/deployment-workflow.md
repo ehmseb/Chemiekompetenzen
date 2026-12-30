@@ -17,6 +17,7 @@ plattformabhängige Code angepasst.
 | Abhängigkeits-Updates | Dependabot (npm, GitHub Actions; monatlich, gebündelt, Ziel `staging`) | `.github/dependabot.yml` |
 | Hosting (Staging, Production) | Railway | `railway.json` (Build, Start, Healthcheck); übrige Einstellungen im Railway-Dashboard |
 | Datenbank | Postgres auf Railway | – |
+| Datenbanksicherung | geplanter Dienst und Bucket auf Railway | `db-backup/` (Skripte ohne Plattformbezug) |
 | Lokale Datenbank | Docker Compose | `compose.yaml` |
 
 **Plattformabhängiger Code** (bei einem Hosting-Wechsel prüfen, Stufe 2):
@@ -148,9 +149,31 @@ Menünamen ändern sich gelegentlich; im Zweifel die aktuelle Railway-Dokumentat
 
 ### Anforderungen
 
-Vor jeder Migration eine Sicherung der Production-Datenbank von Hand, mit Namen, der im PR
-steht. Zurückspielen nur auf Anweisung des Betreibers.
+1. Jede Nacht eine Sicherung der Production-Datenbank ausserhalb ihres Datenträgers,
+   30 Tage aufbewahrt. Schlägt sie fehl, ist der Lauf rot.
+2. Vor jeder Migration eine Sicherung von Hand; ihr Dateiname steht im PR.
+3. Zurückspielen nur auf Anweisung des Betreibers.
+
+Die Skripte in `db-backup/` (Image, `backup.sh`, `restore.sh`) brauchen nur Postgres und einen
+S3-Speicher. Das Postgres-Image darin muss mindestens so neu sein wie die Datenbank.
 
 ### Umsetzung auf Railway
 
-Projekt «Production» → Dienst *Postgres* → *Backups* → Sicherung anlegen.
+Sicherungen des Datenträgers von Hand gibt es im Hobby-Plan nicht, darum ein geplanter Dienst.
+Im Projekt mit der Production-Datenbank:
+
+1. *+ Create → Bucket*, Name `db-backups`, Region EU.
+2. *+ Create → GitHub Repo* → dieses Repository, Name `db-backup`, Branch `main`,
+   *Root Directory* `db-backup`, *Cron Schedule* `0 2 * * *` (UTC), *Restart Policy* `Never`.
+3. *Variables*: `DATABASE_URL` = `${{Postgres.DATABASE_URL}}` und aus den Zugangsdaten des
+   Buckets `BUCKET`, `ENDPOINT`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`,
+   `AWS_DEFAULT_REGION`.
+
+**Von Hand sichern:** den Dienst `db-backup` mit *Run now* starten. Im Log steht
+`Gespeichert: backup-JJJJMMTT-HHMMSS.dump`.
+
+**Zurückspielen:**
+1. Variable `RESTORE_FILE` = `list` setzen und starten: Das Log zeigt die Sicherungen.
+2. `RESTORE_FILE` und `RESTORE_CONFIRM` beide auf den Dateinamen setzen und starten. Das ersetzt
+   den ganzen Inhalt der Datenbank.
+3. Beide Variablen löschen, die App neu starten, eine Klasse kontrollieren.

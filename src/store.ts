@@ -2,6 +2,9 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import pg from "pg";
 import { neuerCode } from "./codes.js";
+import type { Anpassung } from "./kompetenzen.js";
+
+export type EigeneKompetenz = { thema_id: string; formulierung: string; stufe: string };
 
 /** 0 = kann ich noch nicht, 1 = gut genug, 2 = besonders gut */
 export type Stufe = 0 | 1 | 2;
@@ -46,6 +49,12 @@ export interface Store {
   klassenDaten(klasse: string): Promise<KlassenDaten | null>;
   loescheCode(code: string): Promise<boolean>;
   loescheKlasse(klasse: string): Promise<number>;
+  /** Änderungen der Lehrperson an der Grundliste der Kompetenzen */
+  anpassungen(): Promise<Anpassung[]>;
+  speichereAnpassung(a: Anpassung): Promise<void>;
+  loescheAnpassung(id: string): Promise<void>;
+  /** Vergibt die nächste freie ID N1, N2, … und gibt sie zurück. */
+  erzeugeKompetenz(k: EigeneKompetenz): Promise<string>;
   close(): Promise<void>;
 }
 
@@ -56,6 +65,7 @@ export interface Store {
 type DateiInhalt = {
   version: 1;
   personen: Record<string, { klasse: string; stundentafel?: string; erstellt: string; einschaetzungen: Einschaetzungen }>;
+  anpassungen?: Record<string, Anpassung>;
 };
 
 export class DateiStore implements Store {
@@ -159,6 +169,27 @@ export class DateiStore implements Store {
     return n;
   }
 
+  async anpassungen() {
+    return Object.values(this.daten.anpassungen ?? {}).map((a) => ({ ...a }));
+  }
+
+  async speichereAnpassung(a: Anpassung) {
+    (this.daten.anpassungen ??= {})[a.id] = { ...a };
+    await this.speichern();
+  }
+
+  async loescheAnpassung(id: string) {
+    delete this.daten.anpassungen?.[id];
+    await this.speichern();
+  }
+
+  async erzeugeKompetenz(k: EigeneKompetenz) {
+    const nummern = Object.keys(this.daten.anpassungen ?? {}).filter((x) => /^N\d+$/.test(x)).map((x) => Number(x.slice(1)));
+    const id = `N${Math.max(0, ...nummern) + 1}`;
+    await this.speichereAnpassung({ id, ...k, entfernt: false });
+    return id;
+  }
+
   async close() {
     await this.schreiben;
   }
@@ -182,6 +213,14 @@ CREATE TABLE IF NOT EXISTS einschaetzungen (
   stufe       SMALLINT NOT NULL CHECK (stufe BETWEEN 0 AND 2),
   geaendert   TIMESTAMPTZ NOT NULL DEFAULT now(),
   PRIMARY KEY (code, kompetenz)
+);
+CREATE TABLE IF NOT EXISTS kompetenz_anpassungen (
+  id            TEXT PRIMARY KEY,
+  thema_id      TEXT,
+  formulierung  TEXT,
+  stufe         TEXT,
+  entfernt      BOOLEAN NOT NULL DEFAULT false,
+  geaendert     TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 `;
 
@@ -284,6 +323,35 @@ export class PgStore implements Store {
   async loescheKlasse(klasse: string) {
     const r = await this.pool.query("DELETE FROM personen WHERE klasse = $1", [klasse]);
     return r.rowCount ?? 0;
+  }
+
+  async anpassungen() {
+    const r = await this.pool.query<Anpassung>("SELECT id, thema_id, formulierung, stufe, entfernt FROM kompetenz_anpassungen");
+    return r.rows;
+  }
+
+  async speichereAnpassung(a: Anpassung) {
+    await this.pool.query(
+      `INSERT INTO kompetenz_anpassungen (id, thema_id, formulierung, stufe, entfernt) VALUES ($1, $2, $3, $4, $5)
+       ON CONFLICT (id) DO UPDATE SET formulierung = EXCLUDED.formulierung, stufe = EXCLUDED.stufe,
+         entfernt = EXCLUDED.entfernt, geaendert = now()`,
+      [a.id, a.thema_id, a.formulierung, a.stufe, a.entfernt],
+    );
+  }
+
+  async loescheAnpassung(id: string) {
+    await this.pool.query("DELETE FROM kompetenz_anpassungen WHERE id = $1", [id]);
+  }
+
+  async erzeugeKompetenz(k: EigeneKompetenz) {
+    const r = await this.pool.query<{ id: string }>(
+      `INSERT INTO kompetenz_anpassungen (id, thema_id, formulierung, stufe)
+         SELECT 'N' || (coalesce(max(substring(id FROM 2)::int), 0) + 1), $1, $2, $3
+           FROM kompetenz_anpassungen WHERE id ~ '^N[0-9]+$'
+       RETURNING id`,
+      [k.thema_id, k.formulierung, k.stufe],
+    );
+    return r.rows[0].id;
   }
 
   async close() {

@@ -32,6 +32,11 @@ describe("Kompetenzliste und Oberfläche", () => {
     assert.ok(themenIds.has("sol"));
   });
 
+  // Regel: docs/konzepte/kompetenzen-bearbeiten.md
+  test("IDs mit N sind für eigene Kompetenzen der Lehrperson reserviert", () => {
+    assert.deepEqual(liste.kompetenzen.filter((k) => /^N\d/.test(k.id)), []);
+  });
+
   test("jede Kompetenz gehört zu einem bestehenden Thema", () => {
     assert.deepEqual(liste.kompetenzen.filter((k) => !themenIds.has(k.thema_id)).map((k) => k.id), []);
   });

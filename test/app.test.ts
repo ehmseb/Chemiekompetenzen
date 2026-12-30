@@ -105,6 +105,72 @@ function suite(name: string, macheStore: () => Promise<{ store: Store; aufraeume
       assert.deepEqual(d.einschaetzungen[codes[1]], {});
     });
 
+    // Regeln: docs/konzepte/kompetenzen-bearbeiten.md
+    type K = { id: string; formulierung: string; stufe: string; stufe_name: string; thema_id: string; entfernt?: boolean; eigen?: boolean };
+    const oeffentlich = async () => (await (await fetch(`${base}/kompetenzen.json`)).json()).kompetenzen as K[];
+    const finde = async (id: string) => (await oeffentlich()).find((k) => k.id === id);
+    const alle = async () => (await (await lp("/api/lp/kompetenzen")).json()).kompetenzen as K[];
+    const aendere = (id: string, body: object) => lp(`/api/lp/kompetenzen/${id}`, { method: "PUT", body: JSON.stringify(body) });
+    const neueK = (body: object) => lp("/api/lp/kompetenzen", { method: "POST", body: JSON.stringify(body) });
+    const schaetze = (k: string, stufe: number) =>
+      fetch(`${base}/api/sus/${codes[0]}/${k}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ stufe }) });
+    const text = "Ich kann etwas Neues erklären.";
+
+    test("Kompetenzen bearbeiten: nur angemeldet", async () => {
+      assert.equal((await fetch(`${base}/api/lp/kompetenzen`)).status, 401);
+      const json = { "Content-Type": "application/json" };
+      assert.equal((await fetch(`${base}/api/lp/kompetenzen`, { method: "POST", headers: json, body: "{}" })).status, 401);
+      assert.equal((await fetch(`${base}/api/lp/kompetenzen/K30`, { method: "PUT", headers: json, body: "{}" })).status, 401);
+    });
+
+    test("Kompetenzen bearbeiten: ungültige Angaben abgelehnt", async () => {
+      const gut = { formulierung: text, stufe: "B", entfernt: false };
+      assert.equal((await aendere("K999", gut)).status, 404);
+      assert.equal((await aendere("K30", { ...gut, stufe: "G" })).status, 400);
+      assert.equal((await aendere("K30", { ...gut, stufe: "Ü" })).status, 400);
+      assert.equal((await aendere("S1", { ...gut, stufe: "B" })).status, 400);
+      assert.equal((await aendere("K30", { ...gut, formulierung: "Ich kann" })).status, 400);
+      assert.equal((await aendere("K30", { ...gut, formulierung: "x".repeat(601) })).status, 400);
+      assert.equal((await aendere("K30", { ...gut, entfernt: "ja" })).status, 400);
+      assert.equal((await neueK({ thema_id: "gibtsnicht", formulierung: text, stufe: "B" })).status, 400);
+      assert.equal((await oeffentlich()).length, 88);
+    });
+
+    test("Kompetenzen bearbeiten: ändern und zurücksetzen", async () => {
+      const original = (await finde("K30"))!;
+      assert.equal((await aendere("K30", { formulierung: "Metalle  beschreiben.", stufe: "B", entfernt: false })).status, 200);
+      const k = (await finde("K30"))!;
+      assert.deepEqual([k.formulierung, k.stufe, k.stufe_name, k.thema_id], ["Ich kann Metalle beschreiben.", "B", "Basis", "metalle"]);
+      assert.equal((await store.anpassungen()).length, 1);
+      assert.equal((await aendere("K30", { formulierung: original.formulierung, stufe: original.stufe, entfernt: false })).status, 200);
+      assert.deepEqual(await finde("K30"), original);
+      assert.equal((await store.anpassungen()).length, 0);
+    });
+
+    test("Kompetenzen bearbeiten: entfernen und wieder aufnehmen, Einschätzungen bleiben", async () => {
+      const k1 = (await finde("K1"))!;
+      const daten = { formulierung: k1.formulierung, stufe: k1.stufe };
+      assert.equal((await aendere("K1", { ...daten, entfernt: true })).status, 200);
+      assert.equal(await finde("K1"), undefined);
+      assert.equal((await alle()).find((k) => k.id === "K1")!.entfernt, true);
+      assert.equal((await schaetze("K1", 0)).status, 400);
+      assert.equal((await aendere("K1", { ...daten, entfernt: false })).status, 200);
+      assert.deepEqual((await store.person(codes[0]))!.einschaetzungen, { K1: 2, K2: 1 });
+    });
+
+    test("Kompetenzen bearbeiten: hinzufügen, Nummern nie doppelt", async () => {
+      const r = await neueK({ thema_id: "metalle", formulierung: text, stufe: "B" });
+      assert.equal(r.status, 201);
+      assert.equal((await r.json()).id, "N1");
+      const k = (await finde("N1"))!;
+      assert.deepEqual([k.formulierung, k.stufe, k.thema_id], [text, "B", "metalle"]);
+      assert.equal((await schaetze("N1", 2)).status, 200);
+      assert.equal((await aendere("N1", { formulierung: text, stufe: "E", entfernt: true })).status, 200);
+      assert.equal(await finde("N1"), undefined);
+      assert.equal((await (await neueK({ thema_id: "sol", formulierung: text, stufe: "Ü" })).json()).id, "N2");
+      assert.equal((await schaetze("N1", 1)).status, 400);
+    });
+
     test("unbekannter Code: 404, Schreiben ohne Wirkung", async () => {
       assert.equal((await fetch(`${base}/api/sus/zzzzzzzzzzzz`)).status, 404);
       const r = await fetch(`${base}/api/sus/zzzzzzzzzzzz/K1`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ stufe: 1 }) });
@@ -161,7 +227,13 @@ if (process.env.TEST_DATABASE_URL) {
     const store = new PgStore(process.env.TEST_DATABASE_URL!);
     return {
       store,
-      aufraeumen: async () => {},
+      aufraeumen: async () => {
+        // Eigene Kompetenzen bleiben sonst für den nächsten Lauf stehen.
+        const db = new pg.Client({ connectionString: process.env.TEST_DATABASE_URL });
+        await db.connect();
+        await db.query("DELETE FROM kompetenz_anpassungen");
+        await db.end();
+      },
     };
   });
 }

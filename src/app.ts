@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import QRCode from "qrcode";
 import { Anmeldung, Bremse } from "./auth.js";
 import { bereinigeKlasse, istGueltigerCode } from "./codes.js";
-import { KOMPETENZ_IDS, KOMPETENZEN_PFAD, STUNDENTAFELN } from "./kompetenzen.js";
+import { STUNDENTAFELN, alsAnpassung, bereinigeFormulierung, geltendeListe, istStufeFuer, istThema, listeZumBearbeiten } from "./kompetenzen.js";
 import type { Stufe, Store } from "./store.js";
 
 const PUBLIC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../public");
@@ -67,9 +67,10 @@ export function erstelleApp({ store, anmeldung, sicher }: AppOptionen) {
   app.get("/", seite("index.html"));
   app.get("/k/:code", seite("schueler.html"));
   app.get("/lehrperson", seite("lehrperson.html"));
-  app.get("/kompetenzen.json", (_req, res) => {
+  app.get("/kompetenzen.json", async (_req, res) => {
+    const liste = geltendeListe(await store.anpassungen());
     res.set("Cache-Control", "no-cache");
-    res.sendFile(KOMPETENZEN_PFAD);
+    res.json(liste);
   });
   app.use(express.static(PUBLIC, { index: false, maxAge: "1h" }));
 
@@ -104,7 +105,7 @@ export function erstelleApp({ store, anmeldung, sicher }: AppOptionen) {
   app.put("/api/sus/:code/:kompetenz", schuelerCode, async (req, res) => {
     const kompetenz = req.params.kompetenz as string;
     const stufe = req.body?.stufe;
-    if (!KOMPETENZ_IDS.has(kompetenz)) {
+    if (!geltendeListe(await store.anpassungen()).kompetenzen.some((k) => k.id === kompetenz)) {
       res.status(400).json({ fehler: "Unbekannte Kompetenz." });
       return;
     }
@@ -203,6 +204,45 @@ export function erstelleApp({ store, anmeldung, sicher }: AppOptionen) {
   app.delete("/api/lp/codes/:code", nurLehrperson, async (req, res) => {
     const ok = istGueltigerCode(req.params.code) && (await store.loescheCode(req.params.code));
     res.status(ok ? 200 : 404).json({ ok });
+  });
+
+  /* Kompetenzen bearbeiten: docs/konzepte/kompetenzen-bearbeiten.md */
+
+  const UNGUELTIG = "Bitte einen Text (5 bis 600 Zeichen) und eine passende Stufe angeben.";
+
+  app.get("/api/lp/kompetenzen", nurLehrperson, async (_req, res) => {
+    res.json({ kompetenzen: listeZumBearbeiten(await store.anpassungen()) });
+  });
+
+  app.post("/api/lp/kompetenzen", nurLehrperson, async (req, res) => {
+    const thema_id = req.body?.thema_id;
+    const stufe = req.body?.stufe;
+    const formulierung = bereinigeFormulierung(req.body?.formulierung);
+    if (!istThema(thema_id) || !formulierung || !istStufeFuer(thema_id, stufe)) {
+      res.status(400).json({ fehler: UNGUELTIG });
+      return;
+    }
+    res.status(201).json({ id: await store.erzeugeKompetenz({ thema_id, formulierung, stufe }) });
+  });
+
+  app.put("/api/lp/kompetenzen/:id", nurLehrperson, async (req, res) => {
+    const id = req.params.id as string;
+    const k = listeZumBearbeiten(await store.anpassungen()).find((x) => x.id === id);
+    if (!k) {
+      res.status(404).json({ fehler: "Diese Kompetenz gibt es nicht." });
+      return;
+    }
+    const stufe = req.body?.stufe;
+    const entfernt = req.body?.entfernt;
+    const formulierung = bereinigeFormulierung(req.body?.formulierung);
+    if (!formulierung || !istStufeFuer(k.thema_id, stufe) || typeof entfernt !== "boolean") {
+      res.status(400).json({ fehler: UNGUELTIG });
+      return;
+    }
+    const a = alsAnpassung(id, { formulierung, stufe, entfernt }, k.thema_id);
+    if (a) await store.speichereAnpassung(a);
+    else await store.loescheAnpassung(id);
+    res.json({ ok: true });
   });
 
   app.get("/api/lp/qr/:code", nurLehrperson, async (req, res) => {

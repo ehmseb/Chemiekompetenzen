@@ -17,6 +17,8 @@ wird diese Datei im selben PR nachgeführt.
 | Status oder Stufen werden falsch oder auf den beiden Seiten verschieden berechnet | Regeltests: `public/kompetenzen.js` läuft ohne Browser, die Regel steht nur dort | CI | `test/oberflaeche.test.ts` |
 | Klasse sieht Themen oder Semester der falschen Stundentafel | Regeltests der Tafeln; API-Test: Tafel ist Pflicht, bleibt gespeichert, nie zwei pro Klasse | CI | `test/stundentafeln.test.ts`, `test/app.test.ts` |
 | Schemaänderung beschädigt bestehende Daten | Migrationstest: Daten im alten Aufbau anlegen, App-Start ausführen, Einschätzungen vergleichen (Datei und Postgres) | CI | `test/app.test.ts` |
+| Falsche oder unbefugte Änderungen an Kompetenzen; Einschätzungen gehen beim Entfernen verloren | API-Tests: Anmeldung, Prüfung der Angaben, ändern, zurücksetzen, entfernen, wieder aufnehmen, hinzufügen | CI | `test/app.test.ts` |
+| Datenverlust: Sicherung fehlt, löscht zu viel oder wird versehentlich eingespielt | Skripttests mit Ersatzprogrammen; voller Rundlauf (sichern, leeren, zurückspielen) mit echter Datenbank von Hand, zuletzt am 30.12.2026 lokal mit Postgres 16 | CI, Rundlauf von Hand | `test/sicherung.test.ts` |
 | Fehler in den Browser-Skripten | ESLint für `public/*.js` | CI | `eslint.config.js` |
 | Typfehler im Server | TypeScript strict im Build | CI | `tsconfig.json` |
 | Hauptabläufe im Browser brechen (Anmeldung, Links erzeugen, Einschätzen, Namensliste, Klassenüberblick) | Browser-Rauchtest, 1280 und 390 px | **zurückgestellt**, bis dahin Browserprüfung von Hand; siehe unten | – |
@@ -33,6 +35,8 @@ wird diese Datei im selben PR nachgeführt.
 | Schülerseite ohne «Mit GymiMate üben», Nachweis und Arbeiten ausserhalb des Zimmers | «Texte der Schülerseite» in `test/oberflaeche.test.ts` |
 | Alte Stundentafel: Themen und Semester, K18 beim Schalenmodell, keine Organische Chemie; neue Tafel unverändert | `test/stundentafeln.test.ts` |
 | Eine Klasse hat genau eine Stundentafel; bestehende Klassen gelten als «neu» | «Stundentafel pro Klasse …» und «Migration …» in `test/app.test.ts` |
+| Kompetenzen bearbeitet nur die Lehrperson; entfernen löscht keine Einschätzungen; eigene IDs (N1, …) nie doppelt | «Kompetenzen bearbeiten: …» in `test/app.test.ts`; N-IDs reserviert in `test/kompetenzen.test.ts` |
+| Sicherungen bleiben 30 Tage; Zurückspielen nur mit Bestätigung | `test/sicherung.test.ts` |
 | Getestet wird auch gegen Postgres (dieselbe Datenbankart wie Production) | Suite «Postgres» in `test/app.test.ts`; in der CI Pflicht |
 
 ## Browser-Rauchtests
