@@ -8,9 +8,12 @@ export const KOMPETENZEN_PFAD = path.resolve(
   "../../data/kompetenzen.json",
 );
 
-type Kompetenzliste = { kompetenzen: { id: string }[] };
+type Kompetenzliste = { kompetenzen: { id: string }[]; stundentafeln: Record<string, unknown> };
 
 const liste = JSON.parse(readFileSync(KOMPETENZEN_PFAD, "utf8")) as Kompetenzliste;
 
 /** Alle gültigen Kompetenz-IDs (K1 … K81, S1 … S7). */
 export const KOMPETENZ_IDS: ReadonlySet<string> = new Set(liste.kompetenzen.map((k) => k.id));
+
+/** Kürzel der Stundentafeln («neu», «alt»). Themen und Semester dazu stehen in der Kompetenzliste. */
+export const STUNDENTAFELN: ReadonlySet<string> = new Set(Object.keys(liste.stundentafeln));

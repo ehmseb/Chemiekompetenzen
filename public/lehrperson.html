@@ -12,7 +12,7 @@
 <div class="wrap">
   <header class="no-print">
     <h1>Klassenüberblick Chemie</h1>
-    <p class="lead">So schätzen sich die SchülerInnen einer Klasse bei den Kompetenzen selbst ein. Du siehst, wo die Klasse noch Übung braucht und wer den Pionierstatus hat.</p>
+    <p class="lead">So schätzen sich die SchülerInnen einer Klasse bei den Kompetenzen selbst ein. Du siehst, wo die Klasse noch Übung braucht und wer «on track» ist.</p>
   </header>
 
   <!-- Anmeldung -->
@@ -61,7 +61,7 @@
 
       <section class="section" aria-labelledby="hm-h">
         <h2 id="hm-h">Klasse und Kompetenzen</h2>
-        <p class="help">Klicke auf ein Feld, einen Namen oder eine Kompetenz für Details. Pionierstatus heisst: alle Basis-Kompetenzen (B) im aktuellen und im vorherigen Thema mindestens «gut genug».</p>
+        <p class="help">Klicke auf ein Feld, einen Namen oder eine Kompetenz für Details. Für den Status zählen die Basis-Kompetenzen im gewählten und im vorherigen Thema: «on track» heisst alle mindestens «gut genug», «off track» mindestens eine «kann ich noch nicht», «noch offen» es fehlen nur Einschätzungen.</p>
         <div class="panel"><div class="hm-wrap"><table class="hm" id="hm"></table></div><div class="detail" id="detail" aria-live="polite"></div></div>
       </section>
     </div>
@@ -74,11 +74,12 @@
         <h3>Neue Links erzeugen</h3>
         <div class="form-row">
           <div class="field"><label for="new-cls">Klasse</label><input type="text" id="new-cls" list="cls-options" maxlength="30" placeholder="z. B. 2a 2029" required></div>
+          <div class="field"><label for="new-tafel">Stundentafel</label><select id="new-tafel" required></select></div>
           <div class="field"><label for="new-n">Anzahl</label><input type="number" id="new-n" min="1" max="40" value="22" required style="width:90px"></div>
           <button class="btn-primary" type="submit">Links erzeugen</button>
         </div>
         <datalist id="cls-options"></datalist>
-        <p class="help">Gibt es die Klasse schon, kommen die neuen Links dazu (z. B. für eine neue SchülerIn).</p>
+        <p class="help">Gibt es die Klasse schon, kommen die neuen Links dazu (z. B. für eine neue SchülerIn), mit derselben Stundentafel.</p>
         <p class="err" id="new-err" role="alert"></p>
       </form>
     </section>
@@ -93,7 +94,7 @@
     </section>
 
     <footer class="foot no-print">
-      <div><span class="lvl">B</span> Basis, zählt für den Pionierstatus · <span class="lvl">G</span> Grundanspruch · <span class="lvl">E</span> Erweiterung für Schnelle · <span class="lvl">S</span> überfachlich</div>
+      <div><span class="lvl">Basis</span> nötig fürs nächste Thema, zählt für den Status · <span class="lvl">Standard</span> Ziel für alle am Ende des Themas · <span class="lvl">Erweiterung</span> für Schnelle · <span class="lvl">Überfachlich</span> selbstständiges Lernen</div>
       <div>Grundkompetenzen kommen in den Wiederholungslektionen jedes Semester wieder dran. Die Lernziele bleiben bei dir und erscheinen nicht auf der Seite der SchülerInnen.</div>
       <div><button class="btn-ghost" id="logout">Abmelden</button></div>
     </footer>

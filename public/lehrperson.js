@@ -128,9 +128,10 @@
   $("#logout").onclick = async () => { await api("/api/lp/abmelden", { method: "POST" }).catch(() => { }); zeigeLogin(); };
 
   /* ------------------------------- Daten -------------------------------- */
-  const { TOPICS, COMPS } = await ladeKompetenzen();
+  const liste = await ladeKompetenzen();
+  let { TOPICS, COMPS } = formeListe(liste, "neu"); // wechselt mit der Stundentafel der Klasse
+  const tafelName = t => liste.stundentafeln[t]?.name || t;
   const compsOf = id => COMPS.filter(c => c.topic === id);
-  const prevOf = id => { const o = TOPICS.filter(t => t.id !== "sol"); const i = o.findIndex(t => t.id === id); return i > 0 ? o[i - 1].id : null; };
   let klassen = [], daten = null, sel = null;
   const SUS = () => {
     const cs = daten ? [...daten.codes] : [];
@@ -140,10 +141,15 @@
 
   const tp = $("#tp");
   const og = (lab, ts) => ts.length ? `<optgroup label="${lab}">` + ts.map(t => `<option value="${t.id}">${esc(t.name)} (${semLabel(t)})</option>`).join("") + "</optgroup>" : "";
-  tp.innerHTML = og("Grundkompetenzen", GRUND.map(id => TOPICS.find(t => t.id === id)).filter(Boolean)) +
-    og("Themenspezifisch", TOPICS.filter(t => !GRUND.includes(t.id) && t.id !== "sol")) +
-    og("Überfachlich", TOPICS.filter(t => t.id === "sol"));
-  tp.value = TOPICS.some(t => t.id === ls.get(THEMA_KEY)) ? ls.get(THEMA_KEY) : TOPICS[0].id;
+  function zeigeThemen(tafel) {
+    ({ TOPICS, COMPS } = formeListe(liste, tafel));
+    const vorher = tp.value || ls.get(THEMA_KEY);
+    tp.innerHTML = og("Grundkompetenzen", GRUND.map(id => TOPICS.find(t => t.id === id)).filter(Boolean)) +
+      og("Themenspezifisch", TOPICS.filter(t => !GRUND.includes(t.id) && t.id !== "sol")) +
+      og("Überfachlich", TOPICS.filter(t => t.id === "sol"));
+    tp.value = TOPICS.some(t => t.id === vorher) ? vorher : TOPICS[0].id;
+  }
+  zeigeThemen("neu");
   tp.onchange = () => { ls.set(THEMA_KEY, tp.value); sel = null; render(); };
 
   async function ladeKlassen() {
@@ -160,6 +166,7 @@
   async function ladeDaten() {
     const k = $("#cls").value;
     daten = k ? await api("/api/lp/klassen/" + encodeURIComponent(k)) : null;
+    if (daten) zeigeThemen(daten.stundentafel);
     if (k) ls.set(KLASSE_KEY, k);
     // Ohne gemerkte Wahl: das Thema mit den meisten Einschätzungen zeigen
     if (daten && !ls.get(THEMA_KEY)) {
@@ -172,10 +179,7 @@
   $("#cls").onchange = () => ladeDaten().catch(e => toast(e.message));
 
   /* ------------------------------ Übersicht ------------------------------ */
-  function pioneer(s, id) {
-    const b = [...compsOf(id), ...compsOf(prevOf(id) || "")].filter(c => c.s === "B");
-    return b.length > 0 && b.every(c => wert(s, c.id) >= 1);
-  }
+  const statusVon = (s, id) => statusFuer({ TOPICS, COMPS }, id, k => wert(s, k));
   function dist(k) { const d = [0, 0, 0, 0]; SUS().forEach(s => { const v = wert(s, k); d[v == null ? 3 : v]++; }); return d; }
   function barHTML(d) {
     const N = SUS().length || 1, cls = ["l0", "l1", "l2", "ln"];
@@ -188,21 +192,20 @@
     const id = tp.value, cs = compsOf(id), S = SUS(), N = S.length;
     const answered = S.filter(s => cs.some(c => wert(s, c.id) != null)).length;
     let tot = 0, zero = 0; S.forEach(s => cs.forEach(c => { const v = wert(s, c.id); if (v != null) { tot++; if (v === 0) zero++; } }));
-    const pi = S.filter(s => pioneer(s, id)).length;
-    const hatB = [...cs, ...compsOf(prevOf(id) || "")].some(c => c.s === "B");
+    const st = S.map(s => statusVon(s, id)), on = st.filter(x => x?.id === "on").length;
     $("#kpis").innerHTML = [
       [`${answered}/${N}`, "SchülerInnen mit Einschätzung"],
       [tot ? Math.round(zero / tot * 100) + "%" : "-", "Einschätzungen «kann ich noch nicht»"],
-      [hatB ? `${pi}/${N}` : "-", "mit Pionierstatus"],
+      [st.some(Boolean) ? `${on}/${N}` : "-", "on track"],
       [String(cs.length), "Kompetenzen im Thema"]].map(([b, t]) => `<div class="kpi"><b>${b}</b><span>${t}</span></div>`).join("");
     const rows = cs.map(c => ({ c, d: dist(c.id) })).sort((a, b) => (b.d[0] / (N - b.d[3] || 1)) - (a.d[0] / (N - a.d[3] || 1)));
-    $("#todo").innerHTML = rows.map(({ c, d }) => `<li><span class="cid">${c.id}</span><span><span class="lvl">${c.s}</span> ${esc(c.t)}</span>${barHTML(d)}</li>`).join("");
-    let h = '<thead><tr><th class="name">SchülerIn</th>' + cs.map(c => `<th scope="col" data-k="${c.id}" class="${sel && sel.k === c.id && !sel.s ? "colsel" : ""}" style="cursor:pointer">${c.id}</th>`).join("") + "<th>gut genug</th><th>Pionierstatus</th></tr></thead><tbody>";
-    S.forEach(s => {
+    $("#todo").innerHTML = rows.map(({ c, d }) => `<li><span class="cid">${anzeigeId(c.id)}</span><span><span class="lvl">${STUFE[c.s]}</span> ${esc(c.t)}</span>${barHTML(d)}</li>`).join("");
+    let h = '<thead><tr><th class="name">SchülerIn</th>' + cs.map(c => `<th scope="col" data-k="${c.id}" class="${sel && sel.k === c.id && !sel.s ? "colsel" : ""}" style="cursor:pointer">${anzeigeId(c.id)}</th>`).join("") + "<th>gut genug</th><th>Status</th></tr></thead><tbody>";
+    S.forEach((s, i) => {
       const ok = cs.filter(c => wert(s, c.id) >= 1).length;
       h += `<tr class="${sel && sel.s === s && !sel.k ? "sel" : ""}"><th class="name${nameVon(s) ? "" : " mono"}" scope="row" data-s="${s}" style="cursor:pointer">${esc(label(s))}</th>` +
-        cs.map(c => { const v = wert(s, c.id); return `<td class="c ${v == null ? "ln" : "l" + v}" data-s="${s}" data-k="${c.id}" title="${esc(label(s))} · ${c.id}: ${v == null ? "noch nicht eingeschätzt" : LBL[v]}"></td>`; }).join("") +
-        `<td class="sum">${ok}/${cs.length}</td><td>${!hatB ? "" : pioneer(s, id) ? '<span class="pill yes">erreicht</span>' : '<span class="pill no">noch nicht</span>'}</td></tr>`;
+        cs.map(c => { const v = wert(s, c.id); return `<td class="c ${v == null ? "ln" : "l" + v}" data-s="${s}" data-k="${c.id}" title="${esc(label(s))} · ${anzeigeId(c.id)}: ${v == null ? "noch nicht eingeschätzt" : LBL[v]}"></td>`; }).join("") +
+        `<td class="sum">${ok}/${cs.length}</td><td>${st[i] ? `<span class="pill ${PILL[st[i].id]}">${st[i].name}</span>` : ""}</td></tr>`;
     });
     $("#hm").innerHTML = h + "</tbody>";
     renderDetail(id);
@@ -213,23 +216,23 @@
     const S = SUS(), names = arr => arr.map(s => esc(label(s))).join(", ");
     if (sel.k && sel.s) {
       const c = COMPS.find(x => x.id === sel.k), v = wert(sel.s, sel.k);
-      el.innerHTML = `<div><strong>${esc(label(sel.s))} · ${c.id}</strong>: ${v == null ? "noch nicht eingeschätzt" : LBL[v]}</div><div class="names">${esc(c.t)}</div>`; return;
+      el.innerHTML = `<div><strong>${esc(label(sel.s))} · ${anzeigeId(c.id)}</strong>: ${v == null ? "noch nicht eingeschätzt" : LBL[v]}</div><div class="names">${esc(c.t)}</div>`; return;
     }
     if (sel.k) {
       const c = COMPS.find(x => x.id === sel.k);
-      el.innerHTML = `<div><strong>${c.id}</strong> <span class="lvl">${c.s}</span> ${esc(c.t)}</div>` +
+      el.innerHTML = `<div><strong>${anzeigeId(c.id)}</strong> <span class="lvl">${STUFE[c.s]}</span> ${esc(c.t)}</div>` +
         [0, 1, 2].map(l => `<div><strong>${LBL[l]}:</strong> <span class="names">${names(S.filter(s => wert(s, c.id) === l)) || "niemand"}</span></div>`).join("") +
         `<div><strong>noch nicht eingeschätzt:</strong> <span class="names">${names(S.filter(s => wert(s, c.id) == null)) || "niemand"}</span></div>`;
       return;
     }
     const s = sel.s, cs = compsOf(id);
     const miss = cs.filter(c => wert(s, c.id) === 0), na = cs.filter(c => wert(s, c.id) == null);
-    const pb = [...cs, ...compsOf(prevOf(id) || "")].filter(c => c.s === "B" && !(wert(s, c.id) >= 1));
-    el.innerHTML = `<div><strong>${esc(label(s))}</strong> · ${pioneer(s, id) ? "hat den Pionierstatus" : "noch kein Pionierstatus"}</div>` +
-      `<div><strong>Kann ich noch nicht:</strong> <span class="names">${miss.map(c => c.id).join(", ") || "keine"}</span></div>` +
-      `<div><strong>Keine Angabe:</strong> <span class="names">${na.map(c => c.id).join(", ") || "keine"}</span></div>` +
-      (pb.length ? `<div><strong>Fehlt für Pionier:</strong> <span class="names">${pb.map(c => c.id).join(", ")}</span></div>` : "") +
-      `<div class="pi-row"><span class="names">Code <span class="mono">${s}</span></span>
+    const st = statusVon(s, id);
+    el.innerHTML = `<div><strong>${esc(label(s))}</strong>${st ? ` · ${st.name}` : ""}</div>` +
+      `<div><strong>Kann ich noch nicht:</strong> <span class="names">${miss.map(c => anzeigeId(c.id)).join(", ") || "keine"}</span></div>` +
+      `<div><strong>Keine Angabe:</strong> <span class="names">${na.map(c => anzeigeId(c.id)).join(", ") || "keine"}</span></div>` +
+      (st?.fehlt.length ? `<div><strong>Fehlt für «on track»:</strong> <span class="names">${st.fehlt.map(c => anzeigeId(c.id)).join(", ")}</span></div>` : "") +
+      `<div class="st-row"><span class="names">Code <span class="mono">${s}</span></span>
         <button class="btn-ghost" id="d-copy">Link kopieren</button>
         <button class="btn-ghost danger" id="d-del">Link löschen</button></div>`;
     $("#d-copy").onclick = () => copy(linkVon(s), "Link kopiert");
@@ -248,7 +251,7 @@
   function renderKlassenListe() {
     const ul = $("#class-list");
     ul.hidden = !klassen.length;
-    ul.innerHTML = klassen.map((k, i) => `<li><span><strong>${esc(k.klasse)}</strong> <span class="meta">· ${k.anzahl} Links</span></span>
+    ul.innerHTML = klassen.map((k, i) => `<li><span><strong>${esc(k.klasse)}</strong> <span class="meta">· ${k.anzahl} Links · ${esc(tafelName(k.stundentafel))}</span></span>
       <span class="acts">
         <button class="btn-ghost" data-csv="${i}">Liste herunterladen</button>
         <button class="btn-ghost" data-slips="${i}">Linkzettel</button>
@@ -265,13 +268,24 @@
     });
   }
 
+  // Gibt es die Klasse schon, steht ihre Stundentafel fest.
+  const tafelWahl = $("#new-tafel");
+  tafelWahl.innerHTML = `<option value="">Bitte wählen …</option>` +
+    Object.keys(liste.stundentafeln).map(t => `<option value="${t}">${esc(tafelName(t))}</option>`).join("");
+  function gleicheTafelAb() {
+    const name = $("#new-cls").value.trim().replace(/\s+/g, " ");
+    const k = klassen.find(x => x.klasse === name);
+    if (k) tafelWahl.value = k.stundentafel; else if (tafelWahl.disabled) tafelWahl.value = "";
+    tafelWahl.disabled = !!k;
+  }
+  $("#new-cls").oninput = gleicheTafelAb;
   $("#new-form").onsubmit = async e => {
     e.preventDefault(); $("#new-err").textContent = "";
     try {
-      const r = await api("/api/lp/klassen", { method: "POST", body: { klasse: $("#new-cls").value, anzahl: Number($("#new-n").value) } });
+      const r = await api("/api/lp/klassen", { method: "POST", body: { klasse: $("#new-cls").value, anzahl: Number($("#new-n").value), stundentafel: tafelWahl.value } });
       csvKlasse(r.klasse, r.codes);
       toast(`${r.codes.length} Links erzeugt. Liste wurde heruntergeladen.`);
-      $("#new-cls").value = "";
+      $("#new-cls").value = ""; tafelWahl.value = ""; tafelWahl.disabled = false;
       await ladeKlassen(); $("#cls").value = r.klasse; await ladeDaten();
     } catch (err) { $("#new-err").textContent = err.message; }
   };
