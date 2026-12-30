@@ -1,9 +1,10 @@
 import { after, before, describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import type { Server } from "node:http";
+import pg from "pg";
 import { erstelleApp } from "../src/app.js";
 import { Anmeldung } from "../src/auth.js";
 import { DateiStore, PgStore, type Store } from "../src/store.js";
@@ -48,21 +49,21 @@ function suite(name: string, macheStore: () => Promise<{ store: Store; aufraeume
 
     let codes: string[] = [];
     test("Links erzeugen, ungültige Eingaben abgelehnt", async () => {
-      assert.equal((await lp("/api/lp/klassen", { method: "POST", body: JSON.stringify({ klasse: "<b>", anzahl: 3 }) })).status, 400);
-      assert.equal((await lp("/api/lp/klassen", { method: "POST", body: JSON.stringify({ klasse: "2a", anzahl: 99 }) })).status, 400);
-      const r = await lp("/api/lp/klassen", { method: "POST", body: JSON.stringify({ klasse: "2a", anzahl: 3 }) });
+      assert.equal((await lp("/api/lp/klassen", { method: "POST", body: JSON.stringify({ klasse: "<b>", anzahl: 3, stundentafel: "neu" }) })).status, 400);
+      assert.equal((await lp("/api/lp/klassen", { method: "POST", body: JSON.stringify({ klasse: "2a", anzahl: 99, stundentafel: "neu" }) })).status, 400);
+      const r = await lp("/api/lp/klassen", { method: "POST", body: JSON.stringify({ klasse: "2a", anzahl: 3, stundentafel: "neu" }) });
       assert.equal(r.status, 201);
       codes = (await r.json()).codes;
       assert.equal(codes.length, 3);
       assert.equal(new Set(codes).size, 3);
       codes.forEach((c) => assert.match(c, /^[23456789a-z]{12}$/));
       const k = await (await lp("/api/lp/klassen")).json();
-      assert.deepEqual(k.klassen, [{ klasse: "2a", anzahl: 3 }]);
+      assert.deepEqual(k.klassen, [{ klasse: "2a", anzahl: 3, stundentafel: "neu" }]);
     });
 
     test("SchülerIn speichert und ändert Einschätzung", async () => {
       const url = `${base}/api/sus/${codes[0]}`;
-      assert.deepEqual(await (await fetch(url)).json(), { einschaetzungen: {} });
+      assert.deepEqual(await (await fetch(url)).json(), { stundentafel: "neu", einschaetzungen: {} });
       const put = (k: string, stufe: unknown) =>
         fetch(`${url}/${k}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ stufe }) });
       assert.equal((await put("K1", 2)).status, 200);
@@ -74,6 +75,27 @@ function suite(name: string, macheStore: () => Promise<{ store: Store; aufraeume
       assert.equal((await put("K1", 3)).status, 400);
       assert.equal((await put("K1", "1")).status, 400);
       assert.deepEqual((await (await fetch(url)).json()).einschaetzungen, { K1: 2, K2: 1 });
+    });
+
+    // Regel: docs/konzepte/stundentafeln.md
+    test("Stundentafel pro Klasse: Pflicht bei neuen, bleibt gespeichert, nie zwei", async () => {
+      const post = (body: object) => lp("/api/lp/klassen", { method: "POST", body: JSON.stringify(body) });
+      assert.equal((await post({ klasse: "3b", anzahl: 1 })).status, 400);
+      assert.equal((await post({ klasse: "3b", anzahl: 1, stundentafel: "uralt" })).status, 400);
+      const erste = await post({ klasse: "3b", anzahl: 1, stundentafel: "alt" });
+      assert.equal(erste.status, 201);
+      const code = (await erste.json()).codes[0];
+      assert.equal((await (await fetch(`${base}/api/sus/${code}`)).json()).stundentafel, "alt");
+      assert.equal((await post({ klasse: "3b", anzahl: 1, stundentafel: "neu" })).status, 409);
+      const weitere = await (await post({ klasse: "3b", anzahl: 1 })).json();
+      assert.equal(weitere.stundentafel, "alt");
+      assert.equal((await (await fetch(`${base}/api/sus/${weitere.codes[0]}`)).json()).stundentafel, "alt");
+      const d = await (await lp("/api/lp/klassen/3b")).json();
+      assert.equal(d.stundentafel, "alt");
+      assert.equal(d.codes.length, 2);
+      const k = await (await lp("/api/lp/klassen")).json();
+      assert.deepEqual(k.klassen.find((x: { klasse: string }) => x.klasse === "3b"), { klasse: "3b", anzahl: 2, stundentafel: "alt" });
+      await lp("/api/lp/klassen/3b", { method: "DELETE" });
     });
 
     test("Klassenüberblick enthält Codes und Einschätzungen, keine Namen", async () => {
@@ -143,6 +165,56 @@ if (process.env.TEST_DATABASE_URL) {
     };
   });
 }
+
+// Regel: Daten aus der Zeit vor den Stundentafeln gelten als «neu», Einschätzungen bleiben.
+describe("Migration: Bestehende Daten bekommen die neue Stundentafel", () => {
+  const code = "aaaaaaaaaaaa";
+  async function pruefe(store: Store) {
+    await store.init();
+    await store.init(); // die App führt init bei jedem Start aus
+    assert.deepEqual(await store.person(code), { stundentafel: "neu", einschaetzungen: { K1: 2 } });
+    assert.deepEqual(await store.klassen(), [{ klasse: "alt1", anzahl: 1, stundentafel: "neu" }]);
+    await store.close();
+  }
+
+  test("Datei-Speicher", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "kr-"));
+    const datei = path.join(dir, "daten.json");
+    await writeFile(datei, JSON.stringify({
+      version: 1, personen: { [code]: { klasse: "alt1", erstellt: "2026-12-18T00:00:00Z", einschaetzungen: { K1: 2 } } },
+    }));
+    await pruefe(new DateiStore(datei));
+    await rm(dir, { recursive: true });
+  });
+
+  if (process.env.TEST_DATABASE_URL) {
+    test("Postgres", async () => {
+      const url = process.env.TEST_DATABASE_URL!;
+      const db = new pg.Client({ connectionString: url });
+      await db.connect();
+      try {
+        // Tabellen wie im Release vom 18.12.2026, in einem eigenen Schema
+        await db.query(`
+          DROP SCHEMA IF EXISTS migrationstest CASCADE;
+          CREATE SCHEMA migrationstest;
+          CREATE TABLE migrationstest.personen (
+            code TEXT PRIMARY KEY, klasse TEXT NOT NULL, erstellt TIMESTAMPTZ NOT NULL DEFAULT now());
+          CREATE TABLE migrationstest.einschaetzungen (
+            code TEXT NOT NULL REFERENCES migrationstest.personen(code) ON DELETE CASCADE,
+            kompetenz TEXT NOT NULL, stufe SMALLINT NOT NULL CHECK (stufe BETWEEN 0 AND 2),
+            geaendert TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (code, kompetenz));
+          INSERT INTO migrationstest.personen (code, klasse) VALUES ('${code}', 'alt1');
+          INSERT INTO migrationstest.einschaetzungen (code, kompetenz, stufe) VALUES ('${code}', 'K1', 2);`);
+        const mitSchema = new URL(url);
+        mitSchema.searchParams.set("options", "-c search_path=migrationstest");
+        await pruefe(new PgStore(mitSchema.toString()));
+      } finally {
+        await db.query("DROP SCHEMA IF EXISTS migrationstest CASCADE");
+        await db.end();
+      }
+    });
+  }
+});
 
 describe("Anmeldung", () => {
   test("abgelaufene oder manipulierte Sitzung ungültig", () => {

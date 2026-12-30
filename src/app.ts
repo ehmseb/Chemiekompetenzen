@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import QRCode from "qrcode";
 import { Anmeldung, Bremse } from "./auth.js";
 import { bereinigeKlasse, istGueltigerCode } from "./codes.js";
-import { KOMPETENZ_IDS, KOMPETENZEN_PFAD } from "./kompetenzen.js";
+import { KOMPETENZ_IDS, KOMPETENZEN_PFAD, STUNDENTAFELN } from "./kompetenzen.js";
 import type { Stufe, Store } from "./store.js";
 
 const PUBLIC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../public");
@@ -92,13 +92,13 @@ export function erstelleApp({ store, anmeldung, sicher }: AppOptionen) {
   };
 
   app.get("/api/sus/:code", schuelerCode, async (req, res) => {
-    const e = await store.einschaetzungenVon(req.params.code as string);
-    if (!e) {
+    const p = await store.person(req.params.code as string);
+    if (!p) {
       fehlversuche.zaehle(ip(req));
       res.status(404).json({ fehler: "Diesen Link gibt es nicht." });
       return;
     }
-    res.json({ einschaetzungen: e });
+    res.json(p);
   });
 
   app.put("/api/sus/:code/:kompetenz", schuelerCode, async (req, res) => {
@@ -172,7 +172,19 @@ export function erstelleApp({ store, anmeldung, sicher }: AppOptionen) {
       res.status(400).json({ fehler: `Anzahl: 1 bis ${MAX_CODES_PRO_AUFRUF}` });
       return;
     }
-    res.status(201).json({ klasse, codes: await store.erzeugeCodes(klasse, anzahl) });
+    // Eine Klasse hat nie zwei Stundentafeln: Weitere Links übernehmen die bestehende.
+    const gewaehlt = req.body?.stundentafel;
+    const bestehend = await store.stundentafelVon(klasse);
+    if (bestehend === null ? !STUNDENTAFELN.has(gewaehlt) : gewaehlt !== undefined && !STUNDENTAFELN.has(gewaehlt)) {
+      res.status(400).json({ fehler: "Bitte die Stundentafel wählen." });
+      return;
+    }
+    if (bestehend !== null && gewaehlt !== undefined && gewaehlt !== bestehend) {
+      res.status(409).json({ fehler: "Diese Klasse gibt es schon mit der anderen Stundentafel." });
+      return;
+    }
+    const stundentafel = bestehend ?? (gewaehlt as string);
+    res.status(201).json({ klasse, stundentafel, codes: await store.erzeugeCodes(klasse, anzahl, stundentafel) });
   });
 
   app.get("/api/lp/klassen/:klasse", nurLehrperson, async (req, res) => {

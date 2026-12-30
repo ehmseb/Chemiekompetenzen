@@ -6,7 +6,7 @@ Klassenüberblick. Gestaltung nach dem GymiMate-Designsystem.
 
 ## Datenschutz
 
-Der Server kennt nur **Klasse, Zufallscode und Einschätzungen**, keine Namen. Die Zuordnung
+Der Server kennt nur **Klasse, Stundentafel, Zufallscode und Einschätzungen**, keine Namen. Die Zuordnung
 Code → Name liegt als CSV-Datei bei der Lehrperson und wird nur im Browser gelesen.
 Die zugehörige Arbeitsregel steht in `CLAUDE.md` (Abschnitt Datenschutz).
 
@@ -44,7 +44,7 @@ S1 bis S7. Das Feld `nachweis` steht nur in der Kompetenzliste und wird nicht an
 
 Anmeldung unter `/lehrperson` mit dem Passwort aus `LP_PASSWORT`. Die Lehrperson kann
 
-- Links für eine Klasse erzeugen (es wird sofort eine CSV `klasse;code;link;name` heruntergeladen),
+- Links für eine Klasse erzeugen und dabei die Stundentafel wählen (es wird sofort eine CSV `klasse;code;link;name` heruntergeladen),
 - in dieser CSV die Spalte `name` ausfüllen und sie als **Namensliste** laden
   (bleibt im Browser; auf Wunsch auf diesem Gerät gemerkt),
 - den Klassenüberblick pro Thema ansehen (Handlungsbedarf, Raster, Status),
@@ -55,6 +55,10 @@ Anmeldung unter `/lehrperson` mit dem Passwort aus `LP_PASSWORT`. Die Lehrperson
 
 `data/kompetenzen.json` ist die einzige Quelle für Themen und Kompetenzen. Lernziele
 erscheinen nicht.
+
+Themen, Reihenfolge und Semester hängen von der Stundentafel der Klasse ab (`alt` oder `neu`,
+Abschnitt `stundentafeln` in derselben Datei). Einzelheiten:
+[`konzepte/stundentafeln.md`](konzepte/stundentafeln.md).
 
 ## Technik und Sicherheit
 

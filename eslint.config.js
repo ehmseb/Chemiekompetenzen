@@ -6,7 +6,7 @@ import globals from "globals";
 
 // Was public/kompetenzen.js für schueler.js und lehrperson.js bereitstellt.
 const gemeinsam = Object.fromEntries(
-  ["GRUND", "LBL", "STUFE", "STUFE_HILFE", "anzeigeId", "statusFuer", "PILL", "semOf", "semLabel", "esc", "toast", "copy", "ladeKompetenzen"].map((n) => [n, "readonly"]),
+  ["GRUND", "LBL", "STUFE", "STUFE_HILFE", "anzeigeId", "statusFuer", "PILL", "semOf", "semLabel", "esc", "toast", "copy", "ladeKompetenzen", "formeListe"].map((n) => [n, "readonly"]),
 );
 
 export default [

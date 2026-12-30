@@ -10,26 +10,38 @@ export type Einschaetzungen = Record<string, Stufe>;
 export interface KlassenInfo {
   klasse: string;
   anzahl: number;
+  stundentafel: string;
 }
+
+export interface Person {
+  stundentafel: string;
+  einschaetzungen: Einschaetzungen;
+}
+
+/** Gilt für Daten aus der Zeit vor den Stundentafeln (docs/konzepte/stundentafeln.md). */
+const STANDARD_TAFEL = "neu";
 
 export interface KlassenDaten {
   klasse: string;
+  stundentafel: string;
   /** Codes in der Reihenfolge ihrer Erzeugung */
   codes: string[];
   einschaetzungen: Record<string, Einschaetzungen>;
 }
 
 /**
- * Speicher. Es gibt bewusst keine Namen: nur Code, Klasse und Einschätzungen.
+ * Speicher. Es gibt bewusst keine Namen: nur Code, Klasse, Stundentafel und Einschätzungen.
  * Die Zuordnung Code → Name liegt nur bei der Lehrperson.
  */
 export interface Store {
   init(): Promise<void>;
   /** null, wenn der Code nicht existiert */
-  einschaetzungenVon(code: string): Promise<Einschaetzungen | null>;
+  person(code: string): Promise<Person | null>;
   /** false, wenn der Code nicht existiert. stufe null löscht die Einschätzung. */
   setzeEinschaetzung(code: string, kompetenz: string, stufe: Stufe | null): Promise<boolean>;
-  erzeugeCodes(klasse: string, anzahl: number): Promise<string[]>;
+  /** null, wenn es die Klasse nicht gibt */
+  stundentafelVon(klasse: string): Promise<string | null>;
+  erzeugeCodes(klasse: string, anzahl: number, stundentafel: string): Promise<string[]>;
   klassen(): Promise<KlassenInfo[]>;
   klassenDaten(klasse: string): Promise<KlassenDaten | null>;
   loescheCode(code: string): Promise<boolean>;
@@ -43,7 +55,7 @@ export interface Store {
 
 type DateiInhalt = {
   version: 1;
-  personen: Record<string, { klasse: string; erstellt: string; einschaetzungen: Einschaetzungen }>;
+  personen: Record<string, { klasse: string; stundentafel?: string; erstellt: string; einschaetzungen: Einschaetzungen }>;
 };
 
 export class DateiStore implements Store {
@@ -73,9 +85,14 @@ export class DateiStore implements Store {
     return this.schreiben;
   }
 
-  async einschaetzungenVon(code: string) {
+  async person(code: string) {
     const p = this.daten.personen[code];
-    return p ? { ...p.einschaetzungen } : null;
+    return p ? { stundentafel: p.stundentafel ?? STANDARD_TAFEL, einschaetzungen: { ...p.einschaetzungen } } : null;
+  }
+
+  async stundentafelVon(klasse: string) {
+    const p = Object.values(this.daten.personen).find((x) => x.klasse === klasse);
+    return p ? (p.stundentafel ?? STANDARD_TAFEL) : null;
   }
 
   async setzeEinschaetzung(code: string, kompetenz: string, stufe: Stufe | null) {
@@ -87,13 +104,13 @@ export class DateiStore implements Store {
     return true;
   }
 
-  async erzeugeCodes(klasse: string, anzahl: number) {
+  async erzeugeCodes(klasse: string, anzahl: number, stundentafel: string) {
     const neu: string[] = [];
     const erstellt = new Date().toISOString();
     while (neu.length < anzahl) {
       const c = neuerCode();
       if (this.daten.personen[c]) continue;
-      this.daten.personen[c] = { klasse, erstellt, einschaetzungen: {} };
+      this.daten.personen[c] = { klasse, stundentafel, erstellt, einschaetzungen: {} };
       neu.push(c);
     }
     await this.speichern();
@@ -101,9 +118,13 @@ export class DateiStore implements Store {
   }
 
   async klassen() {
-    const m = new Map<string, number>();
-    for (const p of Object.values(this.daten.personen)) m.set(p.klasse, (m.get(p.klasse) ?? 0) + 1);
-    return [...m].map(([klasse, anzahl]) => ({ klasse, anzahl })).sort((a, b) => a.klasse.localeCompare(b.klasse, "de"));
+    const m = new Map<string, KlassenInfo>();
+    for (const p of Object.values(this.daten.personen)) {
+      const k = m.get(p.klasse) ?? { klasse: p.klasse, anzahl: 0, stundentafel: p.stundentafel ?? STANDARD_TAFEL };
+      k.anzahl++;
+      m.set(p.klasse, k);
+    }
+    return [...m.values()].sort((a, b) => a.klasse.localeCompare(b.klasse, "de"));
   }
 
   async klassenDaten(klasse: string) {
@@ -113,6 +134,7 @@ export class DateiStore implements Store {
     if (!eintraege.length) return null;
     return {
       klasse,
+      stundentafel: eintraege[0][1].stundentafel ?? STANDARD_TAFEL,
       codes: eintraege.map(([c]) => c),
       einschaetzungen: Object.fromEntries(eintraege.map(([c, p]) => [c, { ...p.einschaetzungen }])),
     };
@@ -152,6 +174,7 @@ CREATE TABLE IF NOT EXISTS personen (
   klasse     TEXT NOT NULL,
   erstellt   TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+ALTER TABLE personen ADD COLUMN IF NOT EXISTS stundentafel TEXT NOT NULL DEFAULT '${STANDARD_TAFEL}';
 CREATE INDEX IF NOT EXISTS personen_klasse ON personen (klasse);
 CREATE TABLE IF NOT EXISTS einschaetzungen (
   code        TEXT NOT NULL REFERENCES personen(code) ON DELETE CASCADE,
@@ -180,14 +203,22 @@ export class PgStore implements Store {
     await this.pool.query(SCHEMA);
   }
 
-  async einschaetzungenVon(code: string) {
-    const p = await this.pool.query("SELECT 1 FROM personen WHERE code = $1", [code]);
+  async person(code: string) {
+    const p = await this.pool.query<{ stundentafel: string }>("SELECT stundentafel FROM personen WHERE code = $1", [code]);
     if (!p.rowCount) return null;
     const r = await this.pool.query<{ kompetenz: string; stufe: number }>(
       "SELECT kompetenz, stufe FROM einschaetzungen WHERE code = $1",
       [code],
     );
-    return Object.fromEntries(r.rows.map((x) => [x.kompetenz, x.stufe as Stufe]));
+    return {
+      stundentafel: p.rows[0].stundentafel,
+      einschaetzungen: Object.fromEntries(r.rows.map((x) => [x.kompetenz, x.stufe as Stufe])),
+    };
+  }
+
+  async stundentafelVon(klasse: string) {
+    const r = await this.pool.query<{ stundentafel: string }>("SELECT stundentafel FROM personen WHERE klasse = $1 LIMIT 1", [klasse]);
+    return r.rows[0]?.stundentafel ?? null;
   }
 
   async setzeEinschaetzung(code: string, kompetenz: string, stufe: Stufe | null) {
@@ -206,13 +237,13 @@ export class PgStore implements Store {
     return (r.rowCount ?? 0) > 0;
   }
 
-  async erzeugeCodes(klasse: string, anzahl: number) {
+  async erzeugeCodes(klasse: string, anzahl: number, stundentafel: string) {
     const neu: string[] = [];
     while (neu.length < anzahl) {
       const c = neuerCode();
       const r = await this.pool.query(
-        "INSERT INTO personen (code, klasse, erstellt) VALUES ($1, $2, clock_timestamp()) ON CONFLICT DO NOTHING",
-        [c, klasse],
+        "INSERT INTO personen (code, klasse, stundentafel, erstellt) VALUES ($1, $2, $3, clock_timestamp()) ON CONFLICT DO NOTHING",
+        [c, klasse, stundentafel],
       );
       if (r.rowCount) neu.push(c);
     }
@@ -220,17 +251,17 @@ export class PgStore implements Store {
   }
 
   async klassen() {
-    const r = await this.pool.query<{ klasse: string; anzahl: string }>(
-      "SELECT klasse, count(*) AS anzahl FROM personen GROUP BY klasse",
+    const r = await this.pool.query<{ klasse: string; anzahl: string; stundentafel: string }>(
+      "SELECT klasse, count(*) AS anzahl, min(stundentafel) AS stundentafel FROM personen GROUP BY klasse",
     );
     return r.rows
-      .map((x) => ({ klasse: x.klasse, anzahl: Number(x.anzahl) }))
+      .map((x) => ({ klasse: x.klasse, anzahl: Number(x.anzahl), stundentafel: x.stundentafel }))
       .sort((a, b) => a.klasse.localeCompare(b.klasse, "de"));
   }
 
   async klassenDaten(klasse: string) {
-    const p = await this.pool.query<{ code: string }>(
-      "SELECT code FROM personen WHERE klasse = $1 ORDER BY erstellt, code",
+    const p = await this.pool.query<{ code: string; stundentafel: string }>(
+      "SELECT code, stundentafel FROM personen WHERE klasse = $1 ORDER BY erstellt, code",
       [klasse],
     );
     if (!p.rowCount) return null;
@@ -242,7 +273,7 @@ export class PgStore implements Store {
       [klasse],
     );
     for (const x of r.rows) einschaetzungen[x.code][x.kompetenz] = x.stufe as Stufe;
-    return { klasse, codes, einschaetzungen };
+    return { klasse, stundentafel: p.rows[0].stundentafel, codes, einschaetzungen };
   }
 
   async loescheCode(code: string) {

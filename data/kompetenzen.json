@@ -7,6 +7,31 @@
     "E": "Erweiterung",
     "Ü": "Überfachlich"
   },
+  "stundentafeln": {
+    "neu": { "name": "Neue Stundentafel" },
+    "alt": {
+      "name": "Alte Stundentafel",
+      "themen": [
+        { "id": "stoffe", "semester": 1 },
+        { "id": "gemische", "semester": 1 },
+        { "id": "reaktion", "semester": 1 },
+        { "id": "pse", "semester": 1 },
+        { "id": "atom1", "semester": 1, "name": "Atombau" },
+        { "id": "stoech", "semester": 2 },
+        { "id": "schalen", "semester": 2, "name": "Atombau, Schalenmodell und Crashkurs Bindung" },
+        { "id": "salze", "semester": 3 },
+        { "id": "metalle", "semester": 3 },
+        { "id": "molekuele", "semester": 3 },
+        { "id": "thermo", "semester": 4 },
+        { "id": "rg", "semester": 4 },
+        { "id": "gg", "semester": 5 },
+        { "id": "sb", "semester": 5 },
+        { "id": "redox", "semester": 5 },
+        { "id": "sol", "semester": null }
+      ],
+      "verschoben": { "K18": "schalen" }
+    }
+  },
   "themen": [
     {
       "id": "stoffe",

@@ -44,14 +44,24 @@ function statusFuer({ TOPICS, COMPS }, thema, wert) {
     : offen.length ? { id: "offen", name: "noch offen" } : { id: "on", name: "on track" };
   return { ...s, basis, nochNicht, offen, fehlt: basis.filter(c => !(wert(c.id) >= 1)) };
 }
+// Gibt die ganze Liste zurück; formeListe macht daraus die Ansicht für eine Stundentafel.
 async function ladeKompetenzen() {
   const r = await fetch("/kompetenzen.json");
   if (!r.ok) throw new Error("Kompetenzliste nicht gefunden");
-  return formeListe(await r.json());
+  return r.json();
 }
-function formeListe(d) {
-  const TOPICS = d.themen.map(t => ({ id: t.id, name: t.name, sem: t.semester || 0 }));
-  const COMPS = d.kompetenzen.map(k => ({
+// Eine Tafel ohne eigene «themen» übernimmt die Liste, wie sie ist. Sonst gelten nur ihre Themen,
+// in ihrer Reihenfolge; verschobene Kompetenzen stehen am Schluss des neuen Themas.
+function formeListe(d, tafel) {
+  const st = d.stundentafeln[tafel];
+  if (!st) throw new Error("Unbekannte Stundentafel: " + tafel);
+  const themen = st.themen ? st.themen.map(t => ({ ...d.themen.find(x => x.id === t.id), ...t })) : d.themen;
+  const TOPICS = themen.map(t => ({ id: t.id, name: t.name, sem: t.semester || 0 }));
+  const neuesThema = st.verschoben || {};
+  const kompetenzen = [...d.kompetenzen.filter(k => !neuesThema[k.id]),
+    ...d.kompetenzen.filter(k => neuesThema[k.id]).map(k => ({ ...k, thema_id: neuesThema[k.id] }))]
+    .filter(k => themen.some(t => t.id === k.thema_id));
+  const COMPS = kompetenzen.map(k => ({
     id: k.id, t: k.formulierung.replace(/^Ich kann\s+/, ""), s: k.stufe, topic: k.thema_id,
     ext: k.fuer_schnelle || ""
   }));

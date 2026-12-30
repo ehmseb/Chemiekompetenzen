@@ -74,11 +74,12 @@
         <h3>Neue Links erzeugen</h3>
         <div class="form-row">
           <div class="field"><label for="new-cls">Klasse</label><input type="text" id="new-cls" list="cls-options" maxlength="30" placeholder="z. B. 2a 2029" required></div>
+          <div class="field"><label for="new-tafel">Stundentafel</label><select id="new-tafel" required></select></div>
           <div class="field"><label for="new-n">Anzahl</label><input type="number" id="new-n" min="1" max="40" value="22" required style="width:90px"></div>
           <button class="btn-primary" type="submit">Links erzeugen</button>
         </div>
         <datalist id="cls-options"></datalist>
-        <p class="help">Gibt es die Klasse schon, kommen die neuen Links dazu (z. B. für eine neue SchülerIn).</p>
+        <p class="help">Gibt es die Klasse schon, kommen die neuen Links dazu (z. B. für eine neue SchülerIn), mit derselben Stundentafel.</p>
         <p class="err" id="new-err" role="alert"></p>
       </form>
     </section>

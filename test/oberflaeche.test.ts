@@ -16,7 +16,7 @@ interface Oberflaeche {
   STUFE: Record<string, string>;
   STUFE_HILFE: Record<string, string>;
   anzeigeId(id: string): string;
-  formeListe(d: unknown): { TOPICS: { id: string }[]; COMPS: { id: string; s: string; topic: string }[] };
+  formeListe(d: unknown, tafel: string): { TOPICS: { id: string }[]; COMPS: { id: string; s: string; topic: string }[] };
   statusFuer(l: unknown, thema: string, wert: (id: string) => number | null | undefined): Status | null;
 }
 /** Führt public/kompetenzen.js ohne Browser aus. Die Datei greift beim Laden nicht auf die Seite zu. */
@@ -27,7 +27,7 @@ const ui = vm.runInNewContext(
 const kopie = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 
 describe("Status «on track»", () => {
-  const l = ui.formeListe(liste);
+  const l = ui.formeListe(liste, "neu");
   // Stöchiometrie: Basis dort und im vorherigen Thema (Atombau)
   const basis = ["K17", "K18", "K19", "K21", "K22"];
   const status = (werte: Record<string, number>) => ui.statusFuer(l, "stoech", (id) => werte[id]);
