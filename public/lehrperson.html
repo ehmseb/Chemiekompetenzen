@@ -84,6 +84,22 @@
       </form>
     </section>
 
+    <section class="section no-print" aria-labelledby="ed-h">
+      <h2 id="ed-h">Kompetenzen bearbeiten</h2>
+      <p class="help">Änderungen gelten sofort für alle Klassen, in denen das Thema vorkommt. Einschätzungen bleiben auch nach einer Textänderung stehen: Bekommt eine Kompetenz einen neuen Sinn, entferne sie besser und füge eine neue hinzu. Keine Namen von SchülerInnen eintragen.</p>
+      <div class="st-row"><label for="ed-topic">Thema</label><select id="ed-topic"></select></div>
+      <p class="err" id="ed-err" role="alert"></p>
+      <ul class="panel ed-list" id="ed-list"></ul>
+      <form class="panel panel-body" id="ed-new">
+        <h3>Neue Kompetenz in diesem Thema</h3>
+        <div class="field"><label for="ed-new-text">Text</label><textarea id="ed-new-text" rows="2" maxlength="620" placeholder="Ich kann …" required></textarea></div>
+        <div class="form-row">
+          <div class="field"><label for="ed-new-lvl">Stufe</label><select id="ed-new-lvl"></select></div>
+          <button class="btn-primary" type="submit">Hinzufügen</button>
+        </div>
+      </form>
+    </section>
+
     <section class="section" id="slips-area" hidden aria-labelledby="slips-h">
       <div class="section-head no-print">
         <h2 id="slips-h">Linkzettel</h2>

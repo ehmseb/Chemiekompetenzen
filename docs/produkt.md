@@ -49,11 +49,14 @@ Anmeldung unter `/lehrperson` mit dem Passwort aus `LP_PASSWORT`. Die Lehrperson
   (bleibt im Browser; auf Wunsch auf diesem Gerät gemerkt),
 - den Klassenüberblick pro Thema ansehen (Handlungsbedarf, Raster, Status),
 - **Linkzettel** mit QR-Code und Namen drucken,
+- **Kompetenzen bearbeiten**: hinzufügen, Text und Stufe ändern, entfernen (gilt für alle Klassen;
+  Einzelheiten in [`konzepte/kompetenzen-bearbeiten.md`](konzepte/kompetenzen-bearbeiten.md)),
 - einzelne Links oder ganze Klassen löschen (z. B. Ende Schuljahr).
 
 ## Kompetenzliste
 
-`data/kompetenzen.json` ist die einzige Quelle für Themen und Kompetenzen. Lernziele
+`data/kompetenzen.json` ist die Grundliste für Themen und Kompetenzen. Änderungen der
+Lehrperson stehen in der Datenbank und werden beim Ausliefern darübergelegt. Lernziele
 erscheinen nicht.
 
 Themen, Reihenfolge und Semester hängen von der Stundentafel der Klasse ab (`alt` oder `neu`,
