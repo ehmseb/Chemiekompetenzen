@@ -12,10 +12,19 @@
 <div class="wrap">
   <header>
     <h1>Mein Kompetenzraster Chemie</h1>
-    <p class="lead">Schätze bei jeder Kompetenz ein, wie gut du sie kannst. Was noch fehlt, übst du gezielt mit GymiMate. Das Raster gilt für die ganze Chemie, vom 1. bis zum 4. Semester.</p>
+    <p class="lead">Schätze bei jeder Kompetenz ein, wie gut du sie kannst. Das Raster gilt für die ganze Chemie, vom 1. bis zum 4. Semester.</p>
   </header>
 
   <div class="notice" id="demo">Dein Kompetenzraster wird geladen …</div>
+
+  <section class="section" aria-labelledby="st-h">
+    <h2 id="st-h">Woran arbeitet ihr gerade im Unterricht?</h2>
+    <div class="st-row">
+      <select id="st-topic" aria-labelledby="st-h"></select>
+      <span id="st-pill" class="pill" hidden></span>
+    </div>
+    <p class="help" id="st-text" aria-live="polite"></p>
+  </section>
 
   <section class="section" aria-labelledby="ov-h">
     <div class="section-head">
@@ -30,18 +39,9 @@
     <div class="panel ov" id="overview"></div>
   </section>
 
-  <section class="section" aria-labelledby="pi-h">
-    <h2 id="pi-h">Pionierstatus</h2>
-    <div class="pi-row">
-      <label for="pi-topic">Aktuelles Thema</label>
-      <select id="pi-topic"></select>
-      <span id="pi-pill" class="pill"></span>
-    </div>
-    <p class="help" id="pi-missing"></p>
-  </section>
-
   <section class="section" aria-labelledby="k-h">
     <h2 id="k-h">Kompetenzen</h2>
+    <dl class="panel stufen" id="stufen" aria-label="Was die Stufen bedeuten"></dl>
     <div class="filters">
       <select id="f-area" aria-label="Bereich">
         <option value="all">Alle Bereiche</option>
@@ -56,7 +56,7 @@
       </select>
       <select id="f-lvl" aria-label="Stufe">
         <option value="all">Alle Stufen</option>
-        <option value="B">B · Basis</option><option value="G">G · Grundanspruch</option><option value="E">E · Erweiterung</option>
+        <option value="B">Basis</option><option value="S">Standard</option><option value="E">Erweiterung</option><option value="Ü">Überfachlich</option>
       </select>
       <select id="f-st" aria-label="Stand">
         <option value="all">Jeder Stand</option>
@@ -69,7 +69,6 @@
   </section>
 
   <footer class="foot">
-    <div><span class="lvl">B</span> Basis, zählt für den Pionierstatus · <span class="lvl">G</span> Grundanspruch · <span class="lvl">E</span> Erweiterung für Schnelle · <span class="lvl">S</span> überfachlich</div>
     <div>Grundkompetenzen sind die Grundlage für alle Themen. Sie kommen in den Wiederholungslektionen jedes Semester wieder dran.</div>
     <div>Gespeichert werden nur dein persönlicher Code und deine Einschätzungen, kein Name. Deine Lehrperson sieht deine Einschätzungen. Gib deinen Link nicht weiter: Wer ihn hat, kann deine Einschätzungen ändern.</div>
   </footer>

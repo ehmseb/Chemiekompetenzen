@@ -1,6 +1,6 @@
 # Teststrategie
 
-Stand: 09.12.2026. Was wird wie getestet, und warum. Kommt eine Regel oder ein Risiko dazu,
+Stand: 30.12.2026. Was wird wie getestet, und warum. Kommt eine Regel oder ein Risiko dazu,
 wird diese Datei im selben PR nachgeführt.
 
 ## Risiken und Testarten
@@ -14,6 +14,7 @@ wird diese Datei im selben PR nachgeführt.
 | Code verrät sich über Adresse oder Einbettung | API-Test: `Referrer-Policy: no-referrer`, CSP nur `'self'` | CI | `test/app.test.ts` |
 | Speicher verhält sich in Production anders als lokal | Alle API-Tests laufen je mit Datei-Speicher und gegen Postgres | CI (Postgres-Dienst; fehlt er, schlägt die CI fehl), lokal mit `make db-up` | `test/app.test.ts` |
 | Oberfläche und Kompetenzliste laufen auseinander | Regeltests: Grundkompetenz-IDs und `sol` existieren als Themen; jede Kompetenz hat ein Thema | CI | `test/kompetenzen.test.ts` |
+| Status oder Stufen werden falsch oder auf den beiden Seiten verschieden berechnet | Regeltests: `public/kompetenzen.js` läuft ohne Browser, die Regel steht nur dort | CI | `test/oberflaeche.test.ts` |
 | Fehler in den Browser-Skripten | ESLint für `public/*.js` | CI | `eslint.config.js` |
 | Typfehler im Server | TypeScript strict im Build | CI | `tsconfig.json` |
 | Hauptabläufe im Browser brechen (Anmeldung, Links erzeugen, Einschätzen, Namensliste, Klassenüberblick) | Browser-Rauchtest, 1280 und 390 px | **zurückgestellt**, bis dahin Browserprüfung von Hand; siehe unten | – |
@@ -25,6 +26,9 @@ wird diese Datei im selben PR nachgeführt.
 |---|---|
 | Der Server kennt keine Namen, nur Klasse, Code und Einschätzungen | «Klassenüberblick enthält Codes und Einschätzungen, keine Namen» |
 | Themen-IDs, die die Oberfläche fest nennt, existieren in `data/kompetenzen.json` | `test/kompetenzen.test.ts` |
+| Status: on track, off track, noch offen; ohne gewähltes Thema kein Status; beide Seiten nutzen dieselbe Regel | «Status «on track»» in `test/oberflaeche.test.ts` |
+| Stufen B, S, E, Ü mit gleichen Namen in Liste und Oberfläche, je mit Erklärung; S1 bis S7 erscheinen als Ü1 bis Ü7 | «Stufen» in `test/oberflaeche.test.ts` |
+| Schülerseite ohne «Mit GymiMate üben», Nachweis und Arbeiten ausserhalb des Zimmers | «Texte der Schülerseite» in `test/oberflaeche.test.ts` |
 | Getestet wird auch gegen Postgres (dieselbe Datenbankart wie Production) | Suite «Postgres» in `test/app.test.ts`; in der CI Pflicht |
 
 ## Browser-Rauchtests
