@@ -3,7 +3,7 @@
 (async function () {
   const CODE = decodeURIComponent(location.pathname.split("/").filter(Boolean)[1] || "");
   const API = "/api/sus/" + encodeURIComponent(CODE);
-  const THEMA_KEY = "kr-pionier-thema";
+  const THEMA_KEY = "kr-aktuelles-thema-" + CODE; // pro Link, falls sich mehrere ein Gerät teilen
   const $ = id => document.getElementById(id);
 
   function fehlerSeite(text) {
@@ -57,7 +57,7 @@
       <span class="acts"><button class="btn-ghost" id="b-copy">Stand kopieren</button></span>`;
     $("b-copy").onclick = () => {
       const lines = AREAS.flatMap(a => topicsIn(a.id)).map(t => `${t.name}\n` +
-        byTopic(t.id).map(c => `  ${c.id} [${state[c.id] == null ? "-" : LBL[state[c.id]]}] ${c.t}`).join("\n"));
+        byTopic(t.id).map(c => `  ${anzeigeId(c.id)} [${state[c.id] == null ? "-" : LBL[state[c.id]]}] ${c.t}`).join("\n"));
       copy("Kompetenzraster Chemie\n\n" + lines.join("\n\n"), "Stand kopiert");
     };
   }
@@ -79,37 +79,34 @@
     });
   }
 
-  function renderPioneer() {
-    const sel = $("pi-topic");
-    const opts = TOPICS.filter(t => t.id !== "sol");
+  // Erster Schritt: Die SchülerIn sagt, bei welchem Thema die Klasse ist. Vorher gibt es keinen Status.
+  function renderStatus() {
+    const sel = $("st-topic");
     if (!sel.options.length) {
-      sel.innerHTML = opts.map(t => `<option value="${t.id}">${esc(t.name)} (${semLabel(t)})</option>`).join("");
+      const opts = TOPICS.filter(t => t.id !== "sol");
+      sel.innerHTML = `<option value="">Thema wählen …</option>` + opts.map(t => `<option value="${t.id}">${esc(t.name)} (${semLabel(t)})</option>`).join("");
       let gemerkt = null; try { gemerkt = localStorage.getItem(THEMA_KEY); } catch (e) { }
-      sel.value = opts.some(t => t.id === gemerkt) ? gemerkt : opts[0].id;
-      sel.onchange = () => { try { localStorage.setItem(THEMA_KEY, sel.value); } catch (e) { } renderPioneer(); };
+      sel.value = opts.some(t => t.id === gemerkt) ? gemerkt : "";
+      sel.onchange = () => { try { localStorage.setItem(THEMA_KEY, sel.value); } catch (e) { } renderStatus(); };
     }
-    const i = opts.findIndex(t => t.id === sel.value);
-    const scope = [opts[i - 1], opts[i]].filter(Boolean);
-    const need = scope.flatMap(t => byTopic(t.id)).filter(c => c.s === "B");
-    const miss = need.filter(c => !(state[c.id] >= 1));
-    const pill = $("pi-pill");
-    pill.className = "pill " + (miss.length ? "no" : "yes");
-    pill.textContent = miss.length ? `noch nicht erreicht · ${need.length - miss.length}/${need.length} Basis` : "erreicht";
-    $("pi-missing").innerHTML = miss.length
-      ? `Pionierstatus heisst: alle Basis-Kompetenzen (B) im aktuellen und im vorherigen Thema mindestens «gut genug». Es fehlen noch ${miss.map(c => `<strong>${c.id}</strong>`).join(", ")}.`
-      : `Alle Basis-Kompetenzen im aktuellen und im vorherigen Thema sitzen. Du darfst in SOL-Phasen ausserhalb des Zimmers arbeiten.`;
+    const s = statusFuer({ TOPICS, COMPS }, sel.value, id => state[id]);
+    const pill = $("st-pill"), text = $("st-text");
+    pill.hidden = !s;
+    if (!s) { text.textContent = "Wähle zuerst euer aktuelles Thema. Danach siehst du deinen Status."; return; }
+    pill.className = "pill " + PILL[s.id];
+    pill.textContent = s.name;
+    const ids = cs => cs.map(c => `<strong>${anzeigeId(c.id)}</strong>`).join(", ");
+    text.innerHTML = "Es zählen die Basis-Kompetenzen im aktuellen und im vorherigen Thema. " +
+      (s.id === "on" ? "Du kannst alle mindestens «gut genug»." :
+        [s.nochNicht.length ? `Das kannst du noch nicht: ${ids(s.nochNicht)}.` : "",
+          s.offen.length ? `Noch nicht eingeschätzt: ${ids(s.offen)}.` : ""].filter(Boolean).join(" "));
   }
 
-  function practiceText(c) {
-    const t = topicOf(c.topic);
-    return `Modus: Lücke schliessen\nThema: ${t.name}\nKompetenz ${c.id}: Ich kann ${c.t}\nMein Stand: ${state[c.id] == null ? "noch nicht eingeschätzt" : LBL[state[c.id]]}`;
-  }
   function compHTML(c) {
     const v = state[c.id];
-    return `<article class="comp"><div class="cid">${c.id}</div><div class="ctext"><p>Ich kann ${esc(c.t)}</p>
-      <div class="tags"><span class="lvl" title="${STUFE[c.s]}">${c.s}</span>${c.proof ? `<span>${c.s === "S" ? "Üben" : "Nachweis"}: ${esc(c.proof)}</span>` : ""}${c.ext ? `<span>Für Schnelle: ${esc(c.ext)}</span>` : ""}</div></div>
-      <div class="actions"><div class="seg" role="group" aria-label="Einschätzung ${c.id}">${LBL.map((l, i) => `<button data-id="${c.id}" data-v="${i}" aria-pressed="${v === i}">${l}</button>`).join("")}</div>
-      ${c.s !== "S" ? `<button class="btn-ghost" data-p="${c.id}">Mit GymiMate üben</button>` : ""}</div></article>`;
+    return `<article class="comp"><div class="cid">${anzeigeId(c.id)}</div><div class="ctext"><p>Ich kann ${esc(c.t)}</p>
+      <div class="tags"><span class="lvl">${STUFE[c.s]}</span>${c.ext ? `<span>Für Schnelle: ${esc(c.ext)}</span>` : ""}</div></div>
+      <div class="actions"><div class="seg" role="group" aria-label="Einschätzung ${anzeigeId(c.id)}">${LBL.map((l, i) => `<button data-id="${c.id}" data-v="${i}" aria-pressed="${v === i}">${l}</button>`).join("")}</div></div></article>`;
   }
   function renderList() {
     const ar = $("f-area").value, sem = $("f-sem").value, lv = $("f-lvl").value, st = $("f-st").value,
@@ -119,7 +116,7 @@
       if (lv !== "all" && c.s !== lv) return false;
       if (st === "open" && state[c.id] >= 1) return false;
       if ((st === "1" || st === "2") && String(state[c.id]) !== st) return false;
-      if (q && !(c.t + " " + c.id + " " + t.name).toLowerCase().includes(q)) return false;
+      if (q && !(c.t + " " + anzeigeId(c.id) + " " + t.name).toLowerCase().includes(q)) return false;
       return true;
     };
     const L = $("list"); let html = "";
@@ -139,13 +136,10 @@
       const id = b.dataset.id, v = +b.dataset.v;
       speichere(id, state[id] === v ? undefined : v);
     });
-    L.querySelectorAll("[data-p]").forEach(b => b.onclick = () => {
-      const c = COMPS.find(x => x.id === b.dataset.p);
-      copy(practiceText(c), "Kopiert. In GymiMate einfügen, um zu üben.");
-    });
   }
-  function renderAll(keepScroll) { renderDemo(); renderOverview(); renderPioneer(); const y = window.scrollY; renderList(); if (keepScroll) window.scrollTo(0, y); }
+  function renderAll(keepScroll) { renderDemo(); renderOverview(); renderStatus(); const y = window.scrollY; renderList(); if (keepScroll) window.scrollTo(0, y); }
   ["f-area", "f-sem", "f-lvl", "f-st"].forEach(id => $(id).onchange = renderList);
   $("f-q").oninput = renderList;
+  $("stufen").innerHTML = Object.keys(STUFE).map(s => `<div><dt>${STUFE[s]}</dt><dd>${STUFE_HILFE[s]}</dd></div>`).join("");
   renderAll();
 })();

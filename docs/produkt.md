@@ -15,6 +15,30 @@ Die zugehörige Arbeitsregel steht in `CLAUDE.md` (Abschnitt Datenschutz).
 - Link `https://…/k/<code>` mit 12 Zeichen Zufallscode (rund 59 Bit, nicht erratbar;
   falsche Versuche werden gebremst). Kein Login, keine Namen.
 - Jede Änderung wird sofort gespeichert.
+- Als Erstes wählt die SchülerIn das aktuelle Thema (bleibt auf dem Gerät). Erst danach
+  erscheint der Status.
+
+## Status
+
+Es zählen die Basis-Kompetenzen im aktuellen und im vorherigen Thema.
+
+| Status | Bedeutung |
+|---|---|
+| on track | alle mindestens «gut genug» |
+| off track | mindestens eine «kann ich noch nicht» |
+| noch offen | keine «kann ich noch nicht», aber es fehlen Einschätzungen |
+
+## Stufen
+
+| Buchstabe | Stufe | Bedeutung |
+|---|---|---|
+| B | Basis | nötig, um im nächsten Thema mitzukommen; zählt für den Status |
+| S | Standard | Ziel für alle am Ende des Themas |
+| E | Erweiterung | für Schnelle |
+| Ü | Überfachlich | selbstständiges Lernen in allen Themen |
+
+Die überfachlichen Kompetenzen heissen in der Anzeige Ü1 bis Ü7, gespeichert bleiben die IDs
+S1 bis S7. Das Feld `nachweis` steht nur in der Kompetenzliste und wird nicht angezeigt.
 
 ## Lehrperson
 
@@ -23,7 +47,7 @@ Anmeldung unter `/lehrperson` mit dem Passwort aus `LP_PASSWORT`. Die Lehrperson
 - Links für eine Klasse erzeugen (es wird sofort eine CSV `klasse;code;link;name` heruntergeladen),
 - in dieser CSV die Spalte `name` ausfüllen und sie als **Namensliste** laden
   (bleibt im Browser; auf Wunsch auf diesem Gerät gemerkt),
-- den Klassenüberblick pro Thema ansehen (Handlungsbedarf, Raster, Pionierstatus),
+- den Klassenüberblick pro Thema ansehen (Handlungsbedarf, Raster, Status),
 - **Linkzettel** mit QR-Code und Namen drucken,
 - einzelne Links oder ganze Klassen löschen (z. B. Ende Schuljahr).
 
