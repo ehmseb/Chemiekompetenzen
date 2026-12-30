@@ -128,7 +128,7 @@
   $("#logout").onclick = async () => { await api("/api/lp/abmelden", { method: "POST" }).catch(() => { }); zeigeLogin(); };
 
   /* ------------------------------- Daten -------------------------------- */
-  const liste = await ladeKompetenzen();
+  let liste = await ladeKompetenzen();
   let { TOPICS, COMPS } = formeListe(liste, "neu"); // wechselt mit der Stundentafel der Klasse
   const tafelName = t => liste.stundentafeln[t]?.name || t;
   const compsOf = id => COMPS.filter(c => c.topic === id);
@@ -290,6 +290,75 @@
     } catch (err) { $("#new-err").textContent = err.message; }
   };
 
+  /* ------------------------ Kompetenzen bearbeiten ------------------------ */
+  let bearbeiten = [];
+  const bt = $("#ed-topic");
+  bt.innerHTML = liste.themen.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join("");
+  const stufenFuer = thema => thema === "sol" ? ["Ü"] : ["B", "S", "E"];
+  const stufenOptionen = (thema, s) => stufenFuer(thema).map(x => `<option value="${x}"${x === s ? " selected" : ""}>${STUFE[x]}</option>`).join("");
+
+  async function ladeBearbeiten() {
+    bearbeiten = (await api("/api/lp/kompetenzen")).kompetenzen;
+    renderBearbeiten();
+  }
+  /** Nach einer Änderung: geltende Liste neu laden, damit Überblick und Status stimmen. */
+  async function nachAenderung(text, id) {
+    // Ungespeicherte Eingaben in den anderen Zeilen überstehen das Neuzeichnen.
+    const entwuerfe = [...document.querySelectorAll("#ed-list li[data-id]")].filter(li => li.dataset.id !== id && li.querySelector("textarea"))
+      .map(li => ({ id: li.dataset.id, text: li.querySelector("textarea").value, stufe: li.querySelector("select").value }))
+      .filter(x => { const k = bearbeiten.find(y => y.id === x.id); return k.formulierung !== x.text || k.stufe !== x.stufe; });
+    liste = await ladeKompetenzen();
+    zeigeThemen(daten ? daten.stundentafel : "neu"); sel = null; render();
+    await ladeBearbeiten();
+    entwuerfe.forEach(x => {
+      const li = document.querySelector(`#ed-list li[data-id="${x.id}"]`);
+      if (li?.querySelector("textarea")) { li.querySelector("textarea").value = x.text; li.querySelector("select").value = x.stufe; }
+    });
+    toast(text);
+  }
+  function renderBearbeiten() {
+    const ks = bearbeiten.filter(k => k.thema_id === bt.value);
+    $("#ed-list").innerHTML = ks.map(k => {
+      const geaendert = k.original && (k.original.formulierung !== k.formulierung || k.original.stufe !== k.stufe);
+      const id = anzeigeId(k.id);
+      return k.entfernt
+        ? `<li data-id="${k.id}" class="ed-weg"><span class="cid">${id}</span><span>${esc(k.formulierung)} <span class="meta">(entfernt)</span></span>
+            <span class="acts"><button class="btn-ghost" data-tun="auf">Wieder aufnehmen</button></span></li>`
+        : `<li data-id="${k.id}"><span class="cid">${id}</span>
+            <textarea rows="2" maxlength="620" aria-label="Text ${id}">${esc(k.formulierung)}</textarea>
+            <span class="acts"><select aria-label="Stufe ${id}">${stufenOptionen(k.thema_id, k.stufe)}</select>
+              <button class="btn-primary" data-tun="sichern">Speichern</button>
+              ${geaendert ? `<button class="btn-ghost" data-tun="original">Zurücksetzen</button>` : ""}
+              <button class="btn-ghost danger" data-tun="weg">Entfernen</button></span></li>`;
+    }).join("") || `<li class="empty">Dieses Thema hat noch keine Kompetenzen.</li>`;
+    $("#ed-new-lvl").innerHTML = stufenOptionen(bt.value, "S");
+  }
+  bt.onchange = renderBearbeiten;
+  $("#ed-list").addEventListener("click", async e => {
+    const b = e.target.closest("[data-tun]"); if (!b) return;
+    const li = b.closest("li"), k = bearbeiten.find(x => x.id === li.dataset.id), tun = b.dataset.tun;
+    const wie = { formulierung: k.formulierung, stufe: k.stufe, entfernt: false };
+    let text = "Gespeichert";
+    if (tun === "sichern") { wie.formulierung = li.querySelector("textarea").value; wie.stufe = li.querySelector("select").value; }
+    if (tun === "original") { Object.assign(wie, k.original); text = "Zurückgesetzt"; }
+    if (tun === "auf") text = "Wieder aufgenommen";
+    if (tun === "weg") {
+      if (!await bestaetige(`${anzeigeId(k.id)} entfernen?`, "Die Kompetenz verschwindet für alle Klassen und zählt nicht mehr für den Status. Gespeicherte Einschätzungen bleiben erhalten, falls du sie wieder aufnimmst.", "Entfernen")) return;
+      wie.entfernt = true; text = "Entfernt";
+    }
+    $("#ed-err").textContent = "";
+    try { await api("/api/lp/kompetenzen/" + k.id, { method: "PUT", body: wie }); await nachAenderung(text, k.id); }
+    catch (err) { $("#ed-err").textContent = err.message; toast(err.message); }
+  });
+  $("#ed-new").onsubmit = async e => {
+    e.preventDefault(); $("#ed-err").textContent = "";
+    try {
+      await api("/api/lp/kompetenzen", { method: "POST", body: { thema_id: bt.value, formulierung: $("#ed-new-text").value, stufe: $("#ed-new-lvl").value } });
+      $("#ed-new-text").value = "";
+      await nachAenderung("Kompetenz hinzugefügt");
+    } catch (err) { $("#ed-err").textContent = err.message; }
+  };
+
   function zeigeZettel(codes) {
     const sortiert = Object.keys(namen).length ? [...codes].sort((a, b) => label(a).localeCompare(label(b), "de")) : codes;
     $("#slips").innerHTML = sortiert.map(c => `<div class="slip">
@@ -308,7 +377,7 @@
   async function start() {
     $("#login").hidden = true; $("#app").hidden = false;
     renderNamen();
-    await ladeKlassen(); await ladeDaten();
+    await ladeKlassen(); await ladeDaten(); await ladeBearbeiten();
   }
 
   try { await api("/api/lp/sitzung"); await start(); } catch (e) { if (e.message !== "abgemeldet") zeigeLogin(); }

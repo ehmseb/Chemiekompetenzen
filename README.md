@@ -14,7 +14,8 @@ Klassenüberblick und ordnet die Namen nur im eigenen Browser zu.
 ```
 src/                    Server (Node 22, TypeScript, Express 5), Speicher Datei oder Postgres
 public/                 Oberfläche (HTML, CSS, JavaScript ohne Framework)
-data/kompetenzen.json   Kompetenzliste, einzige Quelle für Themen und Kompetenzen
+data/kompetenzen.json   Grundliste der Themen und Kompetenzen
+db-backup/              Nächtliche Datenbanksicherung (eigener Dienst)
 test/                   Tests (node:test)
 docs/                   Produkt, Workflow, Konzepte, Testberichte
 ```

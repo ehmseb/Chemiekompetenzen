@@ -94,7 +94,8 @@
     const s = statusFuer({ TOPICS, COMPS }, sel.value, id => state[id]);
     const pill = $("st-pill"), text = $("st-text");
     pill.hidden = !s;
-    if (!s) { text.textContent = "Wähle zuerst euer aktuelles Thema. Danach siehst du deinen Status."; return; }
+    if (!s) { text.textContent = sel.value ? "Für dieses Thema gibt es keine Basis-Kompetenzen und darum keinen Status."
+      : "Wähle zuerst euer aktuelles Thema. Danach siehst du deinen Status."; return; }
     pill.className = "pill " + PILL[s.id];
     pill.textContent = s.name;
     const ids = cs => cs.map(c => `<strong>${anzeigeId(c.id)}</strong>`).join(", ");
