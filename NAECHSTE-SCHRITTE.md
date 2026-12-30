@@ -5,13 +5,11 @@ Stand: 30.12.2026. Nur aktuell notwendige Schritte. Erledigtes wird gelöscht.
 
 ## 1. Betreiber
 
-Stand Hosting: Production läuft (Release vom 18.12.2026, Healthcheck antwortet, Browserprüfung
-U1 bis U4 bestanden). Production deployt erst nach grüner CI.
+Stand Hosting: Production läuft (Release vom 30.12.2026, Healthcheck antwortet, Browserprüfung
+der neuen Teile offen). Production deployt erst nach grüner CI.
 
-- [ ] Staging-Umgebung einrichten nach
-      [`docs/deployment-workflow.md`](docs/deployment-workflow.md#hosting), Abschnitt «Hosting»
-      (eigene Datenbank, Branch `staging`, Deploy erst nach grüner CI).
-- [ ] Danach Browserprüfung auf Staging (Vorlage `docs/tests/browserpruefung-vorlage.md`):
+- [ ] Browserprüfung auf Production mit einer Testklasse (Entscheid 30.12.2026: ohne Staging,
+      solange keine SchülerInnen mit der App arbeiten). Vorher Seiten hart neu laden:
   - U1: `/lehrperson`, anmelden, Klasse mit 3 Links erzeugen, 1280 px → CSV wird heruntergeladen, Klasse erscheint.
   - U2: einen der Links öffnen, 390 px → Kompetenzen nach Themen, Einschätzung setzen bleibt nach Neuladen.
   - U3: `/lehrperson`, Klassenüberblick der Klasse, 1280 px → Einschätzung aus U2 sichtbar; Linkzettel mit QR-Code druckbar.
@@ -22,8 +20,11 @@ U1 bis U4 bestanden). Production deployt erst nach grüner CI.
   - U8: `/lehrperson`, «Neue Links erzeugen», 1280 px → ohne Stundentafel nicht möglich; danach steht die Tafel bei der Klasse.
   - U9: Link einer Klasse mit alter Tafel, 390 px → 5 Semester, keine Organische Chemie, Crashkurs beim Schalenmodell im 2. Semester.
   - U10: `/lehrperson`, zwischen Klassen beider Tafeln wechseln, 1280 px → Themenliste wechselt mit.
-- [ ] Vor dem Release nach `main`: Sicherung der Production-Datenbank von Hand (Stufe 3, neue Spalte
-      für die Stundentafel, [Konzept](docs/konzepte/stundentafeln.md)); Name der Sicherung in den PR.
+- [ ] Bevor echte Klassen damit arbeiten:
+  - Sicherung der Datenbank regeln. Von Hand geht sie im heutigen Plan der Hosting-Plattform
+    nicht; Möglichkeiten: grösserer Plan oder eigener Export.
+  - Staging-Umgebung einrichten nach
+    [`docs/deployment-workflow.md`](docs/deployment-workflow.md#hosting), Abschnitt «Hosting».
 
 ## 2. Wartet auf Antwort von aussen
 
