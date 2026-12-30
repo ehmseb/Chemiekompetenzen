@@ -23,11 +23,10 @@ der neuen Teile offen). Production deployt erst nach grüner CI.
   - U11: `/lehrperson`, «Kompetenzen bearbeiten», Metalle, K30 auf Basis stellen, 1280 px → gespeichert, zählt im Überblick für den Status.
   - U12: Kompetenz hinzufügen, dann Schülerlink, 390 px → N1 erscheint im Thema und lässt sich einschätzen.
   - U13: Kompetenz entfernen und wieder aufnehmen, 1280 px → verschwindet und kommt mit den Einschätzungen zurück.
-- [ ] Bevor echte Klassen damit arbeiten:
-  - Nächtliche Sicherung einrichten und einmal von Hand auslösen, nach
-    [`docs/deployment-workflow.md`](docs/deployment-workflow.md#sicherung), Abschnitt «Sicherung».
-  - Staging-Umgebung einrichten nach
-    [`docs/deployment-workflow.md`](docs/deployment-workflow.md#hosting), Abschnitt «Hosting».
+- [ ] Am 31.12.2026 kontrollieren, ob die erste nächtliche Sicherung im Speicher liegt (der Lauf von
+      Hand am 30.12.2026 hat geklappt; Zurückspielen ist nur lokal geprüft).
+- [ ] Bevor echte Klassen damit arbeiten: Staging-Umgebung einrichten nach
+      [`docs/deployment-workflow.md`](docs/deployment-workflow.md#hosting), Abschnitt «Hosting».
 - [ ] Bei Metallen, Molekülen und Gleichgewicht zählt nur je eine Basis-Kompetenz für den Status.
       Der Betreiber kann das unter «Kompetenzen bearbeiten» selbst ändern.
 
